@@ -8,6 +8,7 @@
   // Letters go to Burak through the API on his own site.
   const LETTER_API = 'https://burak-altintas.com/api/contact'
   const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
+  const ORBIT_VERSION = '5'
   const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -99,7 +100,8 @@
       webgl = !!(probe.getContext('webgl2') || probe.getContext('webgl'))
     } catch {}
     if (!webgl) return drawOrbit(years, progress)
-    import('/orbit3d.js')
+    // The version in the address makes browsers fetch the module again after a change.
+    import(`/orbit3d.js?v=${ORBIT_VERSION}`)
       .then((m) => m.mountOrbit(host, { years, progress, reduceMotion, label: `Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[years + 1]} turunda.` }))
       .then((orbit) => {
         const button = $('[data-lap]')

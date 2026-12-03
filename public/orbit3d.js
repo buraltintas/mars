@@ -52,7 +52,7 @@ function lapLabel(n, upcoming) {
     g.fillText(String(n), s / 2, s / 2 + 5)
   })
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }))
-  sprite.scale.setScalar(0.42)
+  sprite.scale.setScalar(0.46)
   return sprite
 }
 
@@ -180,16 +180,16 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   scene.add(warm)
 
   // The sun, with a soft glow behind it.
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.6, 48, 32), new THREE.MeshBasicMaterial({ color: C.sun }))
-  sun.position.y = 0.45
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.5, 48, 32), new THREE.MeshBasicMaterial({ color: C.sun }))
+  sun.position.y = 0.3
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDisc('244,180,0', 0.55), depthWrite: false }))
-  glow.scale.setScalar(2.8)
+  glow.scale.setScalar(2.3)
   glow.position.copy(sun.position)
   world.add(glow, sun)
 
   // One lap for every year.
   const total = years + 1
-  const inner = 1.35
+  const inner = 1.5
   const outer = 3.45
   const radius = (k) => (total === 1 ? outer : inner + ((k - 1) * (outer - inner)) / (total - 1))
   const R = radius(total)
@@ -235,7 +235,8 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   world.add(line)
   for (let k = 1; k <= total; k++) {
     const sprite = lapLabel(k, k === total)
-    sprite.position.set(-0.34, 0.2, -radius(k))
+    // Odd laps on the left of the start line, even laps on the right, so they don't touch.
+    sprite.position.set(k % 2 ? -0.3 : 0.3, 0.12, -radius(k))
     world.add(sprite)
   }
 
@@ -275,8 +276,8 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   new ResizeObserver(resize).observe(host)
 
   const camFrom = new THREE.Vector3(0, 14, 2.5)
-  const camTo = new THREE.Vector3(0, 8.1, 9.1)
-  const look = new THREE.Vector3(0, 0, 0.35)
+  const camTo = new THREE.Vector3(0, 9.6, 6.9)
+  const look = new THREE.Vector3(0, 0, 0.25)
 
   // Where the pointer is, for a gentle tilt of the whole scene.
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -348,7 +349,7 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
     if (!reduceMotion) {
       const pulse = 1 + 0.03 * Math.sin(time * 2)
       sun.scale.setScalar(pulse)
-      glow.scale.setScalar(2.8 * (1 + 0.06 * Math.sin(time * 1.3)))
+      glow.scale.setScalar(2.3 * (1 + 0.06 * Math.sin(time * 1.3)))
       tilt.x += (tilt.tx - tilt.x) * 0.05
       tilt.y += (tilt.ty - tilt.y) * 0.05
       world.rotation.x = tilt.x
