@@ -1,0 +1,580 @@
+// Mars's page: his age and orbit, photos from Google Drive (through /api/album),
+// the timeline of memories, the calendar, the photo viewer and the letter form.
+;(() => {
+  'use strict'
+
+  const BIRTH = '2022-05-06'
+  const TZ = 'Europe/Istanbul'
+  // Letters go to Burak through the API on his own site.
+  const LETTER_API = 'https://burak-altintas.com/api/contact'
+  const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
+  const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+
+  const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+  const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+  const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
+  const ORDINALS = ['', 'birinci', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci', 'sekizinci', 'dokuzuncu', 'onuncu', 'on birinci', 'on ikinci', 'on üçüncü', 'on dördüncü', 'on beşinci', 'on altıncı', 'on yedinci', 'on sekizinci']
+
+  const $ = (selector, root = document) => root.querySelector(selector)
+  const el = (tag, props = {}, children = []) => {
+    const node = Object.assign(document.createElement(tag), props)
+    for (const child of [].concat(children)) if (child != null) node.append(child)
+    return node
+  }
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Dates are "YYYY-MM-DD" strings in Türkiye time, so ages don't move with the visitor's clock.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const parts = (date) => date.split('-').map(Number)
+  const dayNumber = (date) => {
+    const [y, m, d] = parts(date)
+    return Date.UTC(y, m - 1, d) / 86_400_000
+  }
+  const weekday = (date) => new Date(dayNumber(date) * 86_400_000).getUTCDay()
+  const formatDate = (date) => {
+    const [y, m, d] = parts(date)
+    return `${d} ${MONTHS[m - 1]} ${y}`
+  }
+  const formatLong = (date) => `${formatDate(date)}, ${DAY_NAMES[weekday(date)]}`
+
+  function ageOn(date) {
+    const [by, bm, bd] = parts(BIRTH)
+    const [y, m, d] = parts(date)
+    let years = y - by
+    let months = m - bm
+    let days = d - bd
+    if (days < 0) {
+      months -= 1
+      days += new Date(Date.UTC(y, m - 1, 0)).getUTCDate()
+    }
+    if (months < 0) {
+      years -= 1
+      months += 12
+    }
+    return { years, months, days }
+  }
+
+  function ageLabel(date) {
+    const a = ageOn(date)
+    if (a.years < 0) return ''
+    if (a.years >= 1) return `${a.years} yaşında`
+    if (a.months >= 1) return `${a.months} aylık`
+    return a.days > 0 ? `${a.days} günlük` : 'Doğduğu gün'
+  }
+
+  const birthdayOf = (year) => `${year}-${BIRTH.slice(5)}`
+  const imgSrc = (id, width) => `/img/${id}/${width}`
+
+  let album = { photos: [], events: [] }
+  const eventsById = new Map()
+
+  // ---------- Hero: age and the orbit ----------
+
+  // The orbit waits for the album so Mars's newest photo can ride on it.
+  function renderHero(withOrbit) {
+    const age = ageOn(today)
+    const isBirthday = today.slice(5) === BIRTH.slice(5)
+    const last = birthdayOf(2022 + age.years)
+    const next = birthdayOf(2022 + age.years + 1)
+    const progress = isBirthday ? 0 : (dayNumber(today) - dayNumber(last)) / (dayNumber(next) - dayNumber(last))
+    const daysLeft = dayNumber(next) - dayNumber(today)
+
+    $('[data-age-title]').textContent = age.years > 0 ? `Mars ${age.years} yaşında` : 'Mars'
+    $('[data-orbit-text]').textContent = isBirthday
+      ? `Bugün Mars'ın doğum günü! Güneşin çevresindeki ${ORDINALS[age.years]} turunu tamamladı.`
+      : `Güneşin çevresindeki ${ORDINALS[age.years + 1]} turunda. ${age.years + 1} yaşına girmesine ${daysLeft} gün var.`
+    $('.born').textContent = `6 Mayıs 2022'de dünyaya geldi. Bugün ${age.years} yıl, ${age.months} ay, ${age.days} günlük.`
+
+    if (withOrbit) drawOrbit(age.years, progress, album.photos.find((p) => !p.video))
+  }
+
+  function drawOrbit(years, progress, photo) {
+    const size = 440
+    const c = size / 2
+    const total = years + 1
+    const inner = 72
+    const outer = 196
+    const radius = (k) => (total === 1 ? outer : inner + ((k - 1) * (outer - inner)) / (total - 1))
+    const R = radius(total)
+    const ns = 'http://www.w3.org/2000/svg'
+
+    const rings = []
+    for (let k = 1; k <= years; k++) {
+      rings.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--plum)" stroke-opacity="${0.25 + (0.45 * k) / total}" stroke-width="2"/>`)
+    }
+    const labels = []
+    for (let k = 1; k <= total; k++) {
+      const y = c - radius(k)
+      const upcoming = k === total
+      labels.push(
+        `<g><circle cx="${c}" cy="${y}" r="12" fill="${upcoming ? 'var(--sky)' : 'var(--paper)'}" stroke="${upcoming ? 'var(--sun)' : 'var(--plum)'}" stroke-width="2" ${upcoming ? 'stroke-dasharray="3 3"' : ''}/>` +
+          `<text class="ring-label" x="${c}" y="${y + 4.5}" text-anchor="middle">${k}</text></g>`,
+      )
+    }
+    const planet = photo
+      ? `<image href="${imgSrc(photo.id, 400)}" x="-28" y="-28" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#planet-clip)"/>`
+      : `<circle r="28" fill="var(--planet)"/>`
+
+    const svg = `<svg xmlns="${ns}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Güneşin çevresinde ${years} tamamlanmış halka; Mars ${ORDINALS[total]} halkada ilerliyor.">
+      <defs>
+        <radialGradient id="sun-glow"><stop offset="0" stop-color="#ffd54a"/><stop offset="0.6" stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
+        <clipPath id="planet-clip"><circle r="28"/></clipPath>
+      </defs>
+      <circle cx="${c}" cy="${c}" r="58" fill="url(#sun-glow)" opacity="0.45"/>
+      <circle cx="${c}" cy="${c}" r="32" fill="var(--sun)"/>
+      ${rings.join('')}
+      <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--mist)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <path data-arc fill="none" stroke="var(--plum)" stroke-width="5" stroke-linecap="round"/>
+      ${labels.join('')}
+      <g data-planet>
+        <circle r="34" fill="var(--sky)"/>
+        ${planet}
+        <circle r="28" fill="none" stroke="var(--plum)" stroke-width="3"/>
+      </g>
+    </svg>`
+    const host = $('[data-orbit]')
+    host.innerHTML = svg
+    const arc = $('[data-arc]', host)
+    const body = $('[data-planet]', host)
+
+    const place = (p) => {
+      const angle = p * Math.PI * 2
+      const x = c + R * Math.sin(angle)
+      const y = c - R * Math.cos(angle)
+      const large = p > 0.5 ? 1 : 0
+      arc.setAttribute('d', p > 0.002 ? `M ${c} ${c - R} A ${R} ${R} 0 ${large} 1 ${x.toFixed(2)} ${y.toFixed(2)}` : '')
+      body.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
+    }
+
+    // The one moving moment on the page: Mars travels to today's spot on his orbit.
+    if (reduceMotion || host.dataset.drawn) return place(progress)
+    host.dataset.drawn = '1'
+    const start = performance.now()
+    const duration = 1600
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration)
+      place(progress * (1 - Math.pow(1 - t, 3)))
+      if (t < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+
+  // ---------- Photos ----------
+
+  function tile(photo, list, index) {
+    const day = photo.taken.slice(0, 10)
+    const button = el('button', { type: 'button', className: 'tile', ariaLabel: `${formatDate(day)} fotoğrafını büyüt` })
+    button.style.setProperty('--r', (photo.w / photo.h).toFixed(3))
+    button.append(
+      el('img', {
+        src: imgSrc(photo.id, 400),
+        srcset: `${imgSrc(photo.id, 400)} 400w, ${imgSrc(photo.id, 800)} 800w`,
+        sizes: '(max-width: 560px) 50vw, 300px',
+        alt: `Mars, ${formatDate(day)}`,
+        loading: 'lazy',
+        decoding: 'async',
+      }),
+    )
+    if (photo.video) {
+      const play = el('span', { className: 'play' })
+      play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+      button.append(play)
+    }
+    button.addEventListener('click', () => openViewer(list, index))
+    return button
+  }
+
+  function renderPhotos() {
+    const photos = album.photos
+    const recent = $('[data-recent]')
+    const all = $('[data-all]')
+    const more = $('[data-show-all]')
+    const count = $('[data-photo-count]')
+    recent.replaceChildren()
+    all.replaceChildren()
+
+    if (!photos.length) {
+      count.textContent = 'Yeni fotoğraflar eklendikçe burada görünecek.'
+      recent.append(el('p', { className: 'empty', textContent: 'Fotoğraflar çok yakında burada.' }))
+      more.hidden = true
+      return
+    }
+
+    const videos = photos.filter((p) => p.video).length
+    count.textContent = videos
+      ? `${photos.length - videos} fotoğraf ve ${videos} video. En yenileri başta.`
+      : `${photos.length} fotoğraf. En yenileri başta.`
+
+    const first = photos.slice(0, 12)
+    first.forEach((p, i) => recent.append(tile(p, photos, i)))
+
+    // Every photo, grouped by how old Mars was.
+    const groups = new Map()
+    photos.forEach((p, i) => {
+      const years = Math.max(0, ageOn(p.taken.slice(0, 10)).years)
+      if (!groups.has(years)) groups.set(years, [])
+      groups.get(years).push([p, i])
+    })
+    for (const [years, items] of groups) {
+      const grid = el('div', { className: 'tiles' })
+      items.forEach(([p, i]) => grid.append(tile(p, photos, i)))
+      all.append(
+        el('section', { className: 'age-group' }, [
+          el('h3', {}, [years === 0 ? 'İlk yılı' : `${years} yaşında`, el('span', { textContent: `${items.length} fotoğraf` })]),
+          grid,
+        ]),
+      )
+    }
+
+    more.hidden = photos.length <= first.length
+    const label = () => (all.hidden ? `Tüm fotoğrafları göster (${photos.length})` : 'Son eklenenlere dön')
+    more.textContent = label()
+    more.onclick = () => {
+      all.hidden = !all.hidden
+      recent.hidden = !all.hidden
+      more.textContent = label()
+      if (all.hidden) $('#fotograflar').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })
+    }
+  }
+
+  const eventPhotos = (event) =>
+    album.photos.filter((p) => p.event === event.id).sort((a, b) => a.taken.localeCompare(b.taken))
+
+  // ---------- Timeline ----------
+
+  function renderTimeline() {
+    const age = ageOn(today)
+    const items = [{ date: BIRTH, title: 'Mars dünyaya geldi', kind: 'birth' }]
+    for (let k = 1; k <= age.years; k++) items.push({ date: birthdayOf(2022 + k), title: `${k} yaşına girdi`, kind: 'birthday' })
+
+    for (const event of album.events) {
+      // A party held a few days before or after the birthday takes the birthday's place.
+      const near = items.find(
+        (item) =>
+          !item.event &&
+          (item.date === event.date ||
+            (item.kind === 'birthday' && /doğum günü|yaş/i.test(event.title) && Math.abs(dayNumber(item.date) - dayNumber(event.date)) <= 20)),
+      )
+      if (near) Object.assign(near, { date: event.date, title: event.title, event })
+      else items.push({ date: event.date, title: event.title, kind: 'event', event })
+    }
+    items.sort((a, b) => a.date.localeCompare(b.date))
+
+    const list = $('[data-timeline]')
+    list.replaceChildren(
+      ...items.map((item) => {
+        const body = el('div', { className: 'moment-body' }, [el('h3', { textContent: item.title })])
+        if (item.event?.description) body.append(el('p', { textContent: item.event.description }))
+        if (item.event?.cover) {
+          const photos = eventPhotos(item.event)
+          const cover = el('button', { type: 'button', className: 'moment-cover', ariaLabel: `${item.title} fotoğraflarını aç` }, [
+            el('img', { src: imgSrc(item.event.cover, 800), alt: '', loading: 'lazy', decoding: 'async' }),
+            el('span', { className: 'count', textContent: `${item.event.count} fotoğraf` }),
+          ])
+          cover.addEventListener('click', () => openViewer(photos, 0))
+          body.append(cover)
+        }
+        return el('li', { className: `moment ${item.kind}` }, [
+          el('div', { className: 'moment-date' }, [
+            formatDate(item.date),
+            el('span', { textContent: item.kind === 'birth' ? 'İlk günü' : ageLabel(item.date) }),
+          ]),
+          body,
+        ])
+      }),
+    )
+  }
+
+  // ---------- Calendar ----------
+
+  const cal = { y: 0, m: 0 }
+  const photosByDay = new Map()
+  const eventsByDay = new Map()
+
+  function indexCalendar() {
+    photosByDay.clear()
+    eventsByDay.clear()
+    for (const p of album.photos) {
+      const day = p.taken.slice(0, 10)
+      if (!photosByDay.has(day)) photosByDay.set(day, [])
+      photosByDay.get(day).push(p)
+    }
+    for (const list of photosByDay.values()) list.sort((a, b) => a.taken.localeCompare(b.taken))
+    for (const e of album.events) eventsByDay.set(e.date, e)
+
+    const start = album.photos[0]?.taken.slice(0, 7) ?? today.slice(0, 7)
+    ;[cal.y, cal.m] = start.split('-').map(Number)
+  }
+
+  const monthKey = (y, m) => `${y}-${String(m).padStart(2, '0')}`
+
+  function renderCalendar() {
+    const { y, m } = cal
+    const first = monthKey(...parts(BIRTH).slice(0, 2))
+    const current = today.slice(0, 7)
+    const key = monthKey(y, m)
+    $('[data-cal-label]').textContent = `${MONTHS[m - 1]} ${y}`
+    $('[data-cal-prev]').disabled = key <= first
+    $('[data-cal-next]').disabled = key >= current
+
+    // Months that have photos, newest first, for jumping straight there.
+    const counts = new Map()
+    for (const [day, list] of photosByDay) counts.set(day.slice(0, 7), (counts.get(day.slice(0, 7)) ?? 0) + list.length)
+    const jump = $('[data-cal-jump]')
+    jump.replaceChildren(
+      el('option', { value: '', textContent: 'Ay seç' }),
+      ...[...counts.keys()].sort().reverse().map((k) => {
+        const [ky, km] = k.split('-').map(Number)
+        return el('option', { value: k, textContent: `${MONTHS[km - 1]} ${ky} (${counts.get(k)})` })
+      }),
+    )
+    jump.value = counts.has(key) ? key : ''
+    jump.closest('label').hidden = counts.size === 0
+
+    const grid = $('[data-cal-grid]')
+    const cells = WEEKDAYS.map((d) => el('div', { className: 'cal-weekday', textContent: d, ariaHidden: 'true' }))
+    const offset = (weekday(`${key}-01`) + 6) % 7
+    for (let i = 0; i < offset; i++) cells.push(el('div', { className: 'cal-blank' }))
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    for (let d = 1; d <= days; d++) {
+      const date = `${key}-${String(d).padStart(2, '0')}`
+      const photos = photosByDay.get(date) ?? []
+      const event = eventsByDay.get(date)
+      const birthday = date.slice(5) === BIRTH.slice(5) && date >= BIRTH
+      const notes = []
+      if (date === BIRTH) notes.push('Mars doğdu')
+      else if (birthday) notes.push('Mars’ın doğum günü')
+      if (event) notes.push(event.title)
+      if (photos.length) notes.push(`${photos.length} fotoğraf`)
+
+      const cell = el('button', {
+        type: 'button',
+        className: ['cal-day', photos.length && 'has-photos', birthday && 'is-birthday', event && !birthday && 'is-event', date === today && 'is-today']
+          .filter(Boolean)
+          .join(' '),
+        disabled: !photos.length,
+        ariaLabel: [formatLong(date), ...notes].join(', '),
+        title: notes.join(', '),
+      })
+      cell.append(el('span', { className: 'num', textContent: String(d), ariaHidden: 'true' }))
+      if (birthday || event) cell.append(el('span', { className: 'mark', ariaHidden: 'true' }))
+      if (photos.length) {
+        const cover = photos.find((p) => !p.video) ?? photos[0]
+        cell.style.backgroundImage = `url("${imgSrc(cover.id, 400)}")`
+        if (photos.length > 1) cell.append(el('span', { className: 'count', textContent: String(photos.length), ariaHidden: 'true' }))
+        cell.addEventListener('click', () => openViewer(photos, 0))
+      }
+      cells.push(cell)
+    }
+    grid.replaceChildren(...cells)
+  }
+
+  function setupCalendar() {
+    const move = (delta) => {
+      let { y, m } = cal
+      m += delta
+      if (m < 1) [y, m] = [y - 1, 12]
+      if (m > 12) [y, m] = [y + 1, 1]
+      Object.assign(cal, { y, m })
+      renderCalendar()
+    }
+    $('[data-cal-prev]').addEventListener('click', () => move(-1))
+    $('[data-cal-next]').addEventListener('click', () => move(1))
+    $('[data-cal-jump]').addEventListener('change', (e) => {
+      if (!e.target.value) return
+      ;[cal.y, cal.m] = e.target.value.split('-').map(Number)
+      renderCalendar()
+    })
+    $('[data-calendar]').append(
+      el('ul', { className: 'cal-legend' }, [
+        el('li', {}, [el('i', { style: 'background: var(--sun)' }), 'Doğum günü']),
+        el('li', {}, [el('i', { style: 'background: var(--plum)' }), 'Anı']),
+        el('li', {}, [el('i', { style: 'border: 2px solid var(--plum)' }), 'Bugün']),
+      ]),
+    )
+  }
+
+  // ---------- Photo viewer ----------
+
+  const viewer = $('[data-viewer]')
+  const stage = $('[data-viewer-stage]')
+  let viewing = []
+  let at = 0
+
+  function openViewer(list, index) {
+    viewing = list
+    at = index
+    showPhoto()
+    if (!viewer.open) viewer.showModal()
+  }
+
+  function showPhoto() {
+    const photo = viewing[at]
+    const day = photo.taken.slice(0, 10)
+    const event = photo.event ? eventsById.get(photo.event) : null
+    stage.replaceChildren(
+      photo.video
+        ? el('iframe', { src: `https://drive.google.com/file/d/${photo.id}/preview`, title: `Video, ${formatDate(day)}`, allow: 'autoplay; fullscreen' })
+        : el('img', { src: imgSrc(photo.id, 1600), alt: `Mars, ${formatDate(day)}` }),
+    )
+    const detail = [`Mars ${ageLabel(day).toLocaleLowerCase('tr')}`, event?.title].filter(Boolean).join(', ')
+    $('[data-viewer-caption]').replaceChildren(
+      formatLong(day),
+      el('span', { textContent: viewing.length > 1 ? `${detail} (${at + 1} / ${viewing.length})` : detail }),
+    )
+    const many = viewing.length > 1
+    $('[data-viewer-prev]').hidden = !many
+    $('[data-viewer-next]').hidden = !many
+    const next = viewing[(at + 1) % viewing.length]
+    if (many && !next.video) new Image().src = imgSrc(next.id, 1600)
+  }
+
+  function go(delta) {
+    if (viewing.length < 2) return
+    at = (at + delta + viewing.length) % viewing.length
+    showPhoto()
+  }
+
+  function setupViewer() {
+    $('[data-viewer-close]').addEventListener('click', () => viewer.close())
+    $('[data-viewer-prev]').addEventListener('click', () => go(-1))
+    $('[data-viewer-next]').addEventListener('click', () => go(1))
+    viewer.addEventListener('close', () => stage.replaceChildren())
+    viewer.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(-1)
+      if (e.key === 'ArrowRight') go(1)
+    })
+    let startX = null
+    stage.addEventListener('pointerdown', (e) => (startX = e.clientX))
+    stage.addEventListener('pointerup', (e) => {
+      if (startX == null) return
+      const dx = e.clientX - startX
+      startX = null
+      if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
+    })
+  }
+
+  // ---------- Letter ----------
+
+  function setupLetter() {
+    const form = $('[data-letter]')
+    const send = $('[data-send]')
+    const status = $('[data-letter-status]')
+    const box = $('[data-captcha]')
+    let token = ''
+    let widget = null
+
+    const say = (text, tone) => {
+      status.textContent = text
+      status.className = tone ?? ''
+    }
+
+    const loadTurnstile = () =>
+      window.turnstile
+        ? Promise.resolve()
+        : new Promise((resolve, reject) => {
+            const script = el('script', { src: TURNSTILE_SCRIPT, async: true })
+            script.onload = resolve
+            script.onerror = reject
+            document.head.append(script)
+          })
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        loadTurnstile()
+          .then(() => {
+            widget = window.turnstile.render(box, {
+              sitekey: TURNSTILE_KEY,
+              theme: 'light',
+              size: 'flexible',
+              language: 'tr',
+              callback: (value) => {
+                token = value
+                send.disabled = false
+              },
+              'expired-callback': () => {
+                token = ''
+                send.disabled = true
+              },
+              'error-callback': () => {
+                token = ''
+                send.disabled = true
+              },
+            })
+          })
+          .catch(() => say('Robot doğrulaması yüklenemedi. Sayfayı yenileyip tekrar dene.', 'bad'))
+      },
+      { rootMargin: '300px' },
+    )
+    observer.observe(form)
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      if (!form.reportValidity()) return
+      const data = new FormData(form)
+      send.disabled = true
+      send.textContent = 'Gönderiliyor…'
+      say('')
+      try {
+        const res = await fetch(LETTER_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: data.get('name'),
+            email: data.get('email'),
+            message: data.get('message'),
+            website: data.get('website'),
+            token,
+            locale: 'tr',
+            source: 'mars',
+          }),
+        })
+        const out = await res.json().catch(() => ({}))
+        if (out.ok) {
+          form.reset()
+          say('Mektubun yola çıktı. Teşekkürler!', 'ok')
+        } else if (out.error === 'invalid') say('Adını ve mektubunu yaz. E-posta yazdıysan doğru olduğundan emin ol.', 'bad')
+        else if (out.error === 'captcha') say('Robot doğrulaması tamamlanmadı. Kutuyu yeniden işaretleyip tekrar gönder.', 'bad')
+        else if (out.error === 'rate_limited') say('Kısa sürede çok mektup geldi. Bir dakika sonra yeniden dene.', 'bad')
+        else say('Mektup gönderilemedi. Biraz sonra yeniden dene.', 'bad')
+      } catch {
+        say('Mektup gönderilemedi. İnternet bağlantını kontrol edip yeniden dene.', 'bad')
+      } finally {
+        send.textContent = 'Mektubu gönder'
+        token = ''
+        send.disabled = true
+        if (widget != null) window.turnstile.reset(widget)
+      }
+    })
+  }
+
+  // ---------- Start ----------
+
+  function renderAll(withOrbit) {
+    eventsById.clear()
+    for (const e of album.events) eventsById.set(e.id, e)
+    renderHero(withOrbit)
+    renderPhotos()
+    renderTimeline()
+    indexCalendar()
+    renderCalendar()
+  }
+
+  setupCalendar()
+  setupViewer()
+  setupLetter()
+  renderAll(false)
+
+  fetch('/api/album')
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+    .then((data) => {
+      album = data
+      renderAll(true)
+    })
+    .catch(() => {
+      renderHero(true)
+      $('[data-photo-count]').textContent = 'Fotoğraflar şu an yüklenemedi. Biraz sonra sayfayı yenile.'
+    })
+})()

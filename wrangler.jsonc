@@ -1,0 +1,21 @@
+// Mars's site on Cloudflare Workers: static files in public/, and worker/index.ts for
+// the photo album (/api/album) and the photos themselves (/img/<id>/<width>).
+{
+  "name": "mars-site",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-05-01",
+  // Cloudflare creates the DNS record for this subdomain on deploy.
+  "routes": [{ "pattern": "mars.burak-altintas.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*", "/img/*"]
+  },
+  // The Drive folder must be shared as "Anyone with the link can view".
+  // DRIVE_API_KEY is a secret: `npx wrangler secret put DRIVE_API_KEY`.
+  "vars": { "DRIVE_FOLDER_ID": "" },
+  "observability": { "enabled": true }
+}

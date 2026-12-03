@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mars Altıntaş</title>
+    <meta name="description" content="Mars'ın fotoğrafları, doğum günleri, ailesi ve ona yazılan mektuplar." />
+    <!-- A child's family page: open to anyone with the link, kept out of search engines. -->
+    <meta name="robots" content="noindex, nofollow, noimageindex" />
+    <meta name="theme-color" content="#f3f1fa" />
+    <link rel="icon" href="/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Baloo+2:wght@600;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">İçeriğe geç</a>
+
+    <header class="top">
+      <div class="shell top-inner">
+        <a class="brand" href="/" aria-label="Mars, ana sayfa">
+          <img src="/images/mars-logo.png" alt="" width="308" height="110" />
+        </a>
+        <nav aria-label="Bölümler">
+          <a href="#fotograflar">Fotoğraflar</a>
+          <a href="#anilar">Anılar</a>
+          <a href="#takvim">Takvim</a>
+          <a href="#ailesi">Ailesi</a>
+          <a href="#mektup">Mektup</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <h1 id="hero-title" data-age-title>Mars</h1>
+          <p class="lead" data-orbit-text></p>
+          <p class="born">6 Mayıs 2022'de dünyaya geldi.</p>
+          <div class="actions">
+            <a class="button" href="#fotograflar">Fotoğraflara bak</a>
+            <a class="button quiet" href="#mektup">Mars'a mektup yaz</a>
+          </div>
+        </div>
+        <figure class="orbit">
+          <div data-orbit></div>
+          <figcaption>Her halka güneşin çevresinde bir tur, yani bir yaş.</figcaption>
+        </figure>
+      </section>
+
+      <section id="fotograflar" class="block shell" aria-labelledby="photos-title">
+        <div class="block-head">
+          <h2 id="photos-title">Fotoğraflar</h2>
+          <p data-photo-count>Fotoğraflar yükleniyor.</p>
+        </div>
+        <div class="tiles" data-recent></div>
+        <div data-all hidden></div>
+        <button class="button quiet" type="button" data-show-all hidden></button>
+      </section>
+
+      <section id="anilar" class="block shell" aria-labelledby="memories-title">
+        <div class="block-head">
+          <h2 id="memories-title">Anılar</h2>
+          <p>Doğum günleri ve unutmak istemediğimiz günler, ilkinden bugüne.</p>
+        </div>
+        <ol class="timeline" data-timeline></ol>
+      </section>
+
+      <section id="takvim" class="block shell" aria-labelledby="calendar-title">
+        <div class="block-head">
+          <h2 id="calendar-title">Takvim</h2>
+          <p>Fotoğrafı olan günlere dokun, o günün fotoğrafları açılsın.</p>
+        </div>
+        <div class="calendar" data-calendar>
+          <div class="cal-bar">
+            <button class="cal-step" type="button" data-cal-prev aria-label="Önceki ay">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <h3 class="cal-month" data-cal-label aria-live="polite"></h3>
+            <button class="cal-step" type="button" data-cal-next aria-label="Sonraki ay">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <label class="cal-jump">
+              <span>Fotoğraflı aylar</span>
+              <select data-cal-jump></select>
+            </label>
+          </div>
+          <div class="cal-grid" data-cal-grid></div>
+        </div>
+      </section>
+
+      <section id="ailesi" class="block shell" aria-labelledby="family-title">
+        <div class="block-head">
+          <h2 id="family-title">Ailesi</h2>
+          <p>Mars'ı en çok sevenler.</p>
+        </div>
+        <ul class="people">
+          <li><img src="/images/family/buse.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Annesi</span><span class="name">Buse Altıntaş</span></li>
+          <li><img src="/images/family/burak.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Babası</span><span class="name">Burak Altıntaş</span></li>
+          <li><img src="/images/family/rozi.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Ablası</span><span class="name">Rozi Altıntaş</span></li>
+          <li><img src="/images/family/gdemirkir.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Anneannesi</span><span class="name">Gülsen Demirkır</span></li>
+          <li><img src="/images/family/ealtintas.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Babaannesi</span><span class="name">Ergün Zeynep Altıntaş</span></li>
+          <li><img src="/images/family/idemirkir.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Dedesi</span><span class="name">İbrahim Demirkır</span></li>
+          <li><img src="/images/family/adnan.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Dedesi</span><span class="name">Adnan Altıntaş</span></li>
+          <li><img src="/images/family/cdemirkir.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Teyzesi</span><span class="name">Cemre Demirkır</span></li>
+          <li><img src="/images/family/odemirkir.jpg" alt="" width="360" height="360" loading="lazy" /><span class="role">Dayısı</span><span class="name">Onurcan Demirkır</span></li>
+        </ul>
+
+        <h3 class="sub-head" id="friends-title">Oyun arkadaşları</h3>
+        <!-- To change a friend: put a square photo in public/images/friends/ and edit the line. -->
+        <ul class="people friends" aria-labelledby="friends-title">
+          <li><img src="/images/family/sufle.jpg" alt="" width="360" height="360" loading="lazy" /><span class="name">Sufle</span></li>
+          <li><img src="/images/family/dobi.jpg" alt="" width="360" height="360" loading="lazy" /><span class="name">Dobi</span></li>
+          <li><img src="/images/family/zeytin.jpg" alt="" width="360" height="360" loading="lazy" /><span class="name">Zeytin</span></li>
+        </ul>
+      </section>
+
+      <section id="mektup" class="block shell letter" aria-labelledby="letter-title">
+        <div class="block-head">
+          <h2 id="letter-title">Mars'a mektup</h2>
+          <p>Mars büyüyünce okusun diye mektupları saklıyoruz. Yazdığın mektup doğrudan babasına gelir.</p>
+        </div>
+        <form class="letter-form" data-letter novalidate>
+          <label>
+            <span>Adın</span>
+            <input name="name" required maxlength="100" autocomplete="name" />
+          </label>
+          <label>
+            <span>E-postan <small>(isteğe bağlı, cevap yazabilmemiz için)</small></span>
+            <input name="email" type="email" maxlength="254" autocomplete="email" />
+          </label>
+          <label class="wide">
+            <span>Mektubun</span>
+            <textarea name="message" required maxlength="5000" rows="7"></textarea>
+          </label>
+          <!-- People never see this field; bots fill it in. -->
+          <div class="trap" aria-hidden="true">
+            <label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+          </div>
+          <div class="wide captcha" data-captcha></div>
+          <div class="wide send">
+            <button class="button" type="submit" data-send disabled>Mektubu gönder</button>
+            <p role="status" aria-live="polite" data-letter-status></p>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer class="shell foot">
+      <p>Bu sayfayı babası <a href="https://burak-altintas.com">Burak Altıntaş</a> yaptı.</p>
+    </footer>
+
+    <dialog class="viewer" data-viewer aria-label="Fotoğraf">
+      <div class="viewer-stage" data-viewer-stage></div>
+      <p class="viewer-caption" data-viewer-caption></p>
+      <button class="viewer-btn close" type="button" data-viewer-close aria-label="Kapat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button class="viewer-btn prev" type="button" data-viewer-prev aria-label="Önceki fotoğraf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <button class="viewer-btn next" type="button" data-viewer-next aria-label="Sonraki fotoğraf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </dialog>
+  </body>
+</html>

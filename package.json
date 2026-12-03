@@ -1,0 +1,9 @@
+{
+  "name": "mars-site",
+  "private": true,
+  "scripts": {
+    "dev": "npx -y wrangler@4 dev",
+    "deploy": "npx -y wrangler@4 deploy",
+    "check": "npx -y -p typescript@5 tsc --noEmit -p worker"
+  }
+}
