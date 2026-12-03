@@ -143,6 +143,22 @@ h3 {
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* When the links don't fit, the hidden side fades softly into the header. */
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+
+.top nav::-webkit-scrollbar {
+  display: none;
+}
+
+.top nav.more-before {
+  --fade-start: 32px;
+}
+
+.top nav.more-after {
+  --fade-end: 32px;
 }
 
 .top nav a {

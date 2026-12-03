@@ -635,6 +635,20 @@
     renderCalendar()
   }
 
+  // The menu scrolls sideways on narrow screens; mark which side has links out of view.
+  function navEdges() {
+    const nav = $('.top nav')
+    const update = () => {
+      const max = nav.scrollWidth - nav.clientWidth
+      nav.classList.toggle('more-before', nav.scrollLeft > 2)
+      nav.classList.toggle('more-after', nav.scrollLeft < max - 2)
+    }
+    nav.addEventListener('scroll', update, { passive: true })
+    new ResizeObserver(update).observe(nav)
+    update()
+  }
+
+  navEdges()
   setupCalendar()
   setupViewer()
   setupLetter()
