@@ -35,6 +35,50 @@ const softDisc = (color, alpha) =>
     g.fillRect(0, 0, s, s)
   })
 
+// The start line as a strip of asphalt with checkered edges and every lap's number
+// painted on it, where that lap crosses. This year's number is in yellow paint.
+function startStrip(width, length, laps, farEnd, current) {
+  const PX = 460
+  const canvas = document.createElement('canvas')
+  const w = (canvas.width = Math.round(width * PX))
+  const h = (canvas.height = Math.round(length * PX))
+  const g = canvas.getContext('2d')
+  g.fillStyle = '#2b3348'
+  g.fillRect(0, 0, w, h)
+  for (let i = 0; i < (w * h) / 40; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.14)'
+    g.fillRect(Math.random() * w, Math.random() * h, 2, 2)
+  }
+  const sq = 22
+  for (let y = 0, row = 0; y < h; y += sq, row++) {
+    for (let col = 0; col < 2; col++) {
+      g.fillStyle = (row + col) % 2 ? '#ffffff' : '#14213d'
+      g.fillRect(col * sq, y, sq, sq)
+      g.fillStyle = (row + col) % 2 ? '#14213d' : '#ffffff'
+      g.fillRect(w - (2 - col) * sq, y, sq, sq)
+    }
+  }
+  // Stretched along the track like real road markings, so they read upright from the
+  // camera's low angle.
+  const STRETCH = 1.45
+  g.font = '800 190px "Baloo 2", ui-rounded, sans-serif'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.globalAlpha = 0.95
+  laps.forEach((r, i) => {
+    g.save()
+    g.translate(w / 2, (farEnd - r) * PX + 16 * STRETCH)
+    g.scale(1, STRETCH)
+    g.fillStyle = i + 1 === current ? '#f4b400' : '#f4f6fb'
+    g.fillText(String(i + 1), 0, 0)
+    g.restore()
+  })
+  g.globalAlpha = 1
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+
 // A friendly race car built from simple shapes. It faces +x.
 function makeCar() {
   const car = new THREE.Group()
@@ -123,15 +167,15 @@ function makeCar() {
   return { car, body, wheels }
 }
 
+// Part of a lap, from one angle to another, measured clockwise from the start line.
 class LapCurve extends THREE.Curve {
-  constructor(radius, sweep) {
+  constructor(radius, from, to, y) {
     super()
-    this.radius = radius
-    this.sweep = sweep
+    Object.assign(this, { radius, from, to, y })
   }
   getPoint(t, target = new THREE.Vector3()) {
-    const a = t * this.sweep
-    return target.set(this.radius * Math.sin(a), 0.03, -this.radius * Math.cos(a))
+    const a = this.from + t * (this.to - this.from)
+    return target.set(this.radius * Math.sin(a), this.y, -this.radius * Math.cos(a))
   }
 }
 
@@ -184,7 +228,7 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
         }`,
     }),
   )
-  sun.position.y = 0.3
+  sun.position.y = 0.25
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDisc('255,196,40', 0.5), depthWrite: false }))
   glow.scale.setScalar(2.6)
   glow.position.copy(sun.position)
@@ -198,15 +242,15 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   const ray = (length, color) => {
     const w = 0.085
     const shape = new THREE.Shape()
-    shape.moveTo(-w, 0.6)
+    shape.moveTo(-w, 0.57)
     shape.lineTo(-0.018, length - 0.02)
     shape.quadraticCurveTo(0, length + 0.012, 0.018, length - 0.02)
-    shape.lineTo(w, 0.6)
+    shape.lineTo(w, 0.57)
     shape.closePath()
     return new THREE.Mesh(new THREE.ShapeGeometry(shape, 6), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }))
   }
   for (let i = 0; i < 12; i++) {
-    const r = i % 2 ? ray(0.8, 0xffc21a) : ray(0.92, 0xf5a300)
+    const r = i % 2 ? ray(0.72, 0xffc21a) : ray(0.8, 0xf5a300)
     r.rotation.z = (i / 12) * Math.PI * 2
     spin.add(r)
   }
@@ -218,46 +262,42 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   const outer = 3.45
   const radius = (k) => (total === 1 ? outer : inner + ((k - 1) * (outer - inner)) / (total - 1))
   const R = radius(total)
+  // Each lap stops at the edges of the start strip.
+  const STRIP = 0.6
+  const gap = (r) => STRIP / 2 / r
   for (let k = 1; k <= years; k++) {
+    const r = radius(k)
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(radius(k), 0.03, 8, 180),
+      new THREE.TubeGeometry(new LapCurve(r, gap(r), Math.PI * 2 - gap(r), 0), 200, 0.03, 8, false),
       new THREE.MeshStandardMaterial({ color: C.track, transparent: true, opacity: 0.35 + (0.55 * k) / total, roughness: 0.5 }),
     )
-    ring.rotation.x = Math.PI / 2
     world.add(ring)
   }
 
   // This year's lap: dots for the road ahead, a red line for the part already driven.
-  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 8, 6), new THREE.MeshBasicMaterial({ color: C.mist }), 96)
+  const dotAngles = Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2).filter((a) => a > gap(R) && a < Math.PI * 2 - gap(R))
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 8, 6), new THREE.MeshBasicMaterial({ color: C.mist }), dotAngles.length)
   const m = new THREE.Matrix4()
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * Math.PI * 2
-    dots.setMatrixAt(i, m.makeTranslation(R * Math.sin(a), 0.02, -R * Math.cos(a)))
-  }
+  dotAngles.forEach((a, i) => dots.setMatrixAt(i, m.makeTranslation(R * Math.sin(a), 0.02, -R * Math.cos(a))))
   world.add(dots)
 
   const SEGMENTS = 160
   const RADIAL = 8
-  const arcGeometry = new THREE.TubeGeometry(new LapCurve(R, Math.max(progress, 0.001) * Math.PI * 2), SEGMENTS, 0.055, RADIAL, false)
+  const arcGeometry = new THREE.TubeGeometry(new LapCurve(R, gap(R), Math.max(progress * Math.PI * 2, gap(R) + 0.001), 0.03), SEGMENTS, 0.055, RADIAL, false)
   const arc = new THREE.Mesh(arcGeometry, new THREE.MeshStandardMaterial({ color: C.red, roughness: 0.4 }))
   world.add(arc)
   const showArc = (f) => arcGeometry.setDrawRange(0, Math.floor(Math.max(0, Math.min(1, f)) * SEGMENTS) * RADIAL * 6)
 
   // The start line, where every birthday falls.
-  const rows = 2 * Math.round((outer - inner + 0.5) / 0.12)
-  const checks = canvasTexture(64, (g, s) => {
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 2; x++) {
-      g.fillStyle = (x + y) % 2 ? '#14213d' : '#ffffff'
-      g.fillRect((x * s) / 2, (y * s) / 8, s / 2, s / 8)
-    }
-  })
-  checks.magFilter = THREE.NearestFilter
-  checks.wrapT = THREE.RepeatWrapping
-  checks.repeat.set(1, rows / 8)
-  const line = new THREE.Mesh(new THREE.PlaneGeometry(0.16, outer - inner + 0.5), new THREE.MeshBasicMaterial({ map: checks }))
-  line.rotation.x = -Math.PI / 2
-  line.position.set(0, 0.006, -(inner + outer) / 2)
-  world.add(line)
+  // It reaches a little past the outer lap and stops short of the sun's rays.
+  const stripLength = outer - inner + 0.5
+  const laps = Array.from({ length: total }, (_, i) => radius(i + 1))
+  const stripTexture = startStrip(STRIP, stripLength, laps, outer + 0.3, total)
+  stripTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(STRIP, stripLength), new THREE.MeshBasicMaterial({ map: stripTexture }))
+  strip.rotation.x = -Math.PI / 2
+  strip.position.set(0, 0.006, -(outer + 0.3 - stripLength / 2))
+  world.add(strip)
 
   const { car, body, wheels } = makeCar()
   car.scale.setScalar(1.25)

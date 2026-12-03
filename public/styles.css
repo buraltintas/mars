@@ -253,6 +253,13 @@ h3 {
   width: min(100%, 520px);
 }
 
+.orbit .lap-number {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 15px;
+  fill: var(--ink);
+}
+
 .orbit [data-orbit] {
   aspect-ratio: 1 / 0.84;
 }
