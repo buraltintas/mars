@@ -26,9 +26,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Baloo+2:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Baloo+2:wght@600;700;800&family=Caveat:wght@700&display=swap"
     />
     <link rel="stylesheet" href="/styles.css" />
+    <script src="/nav.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -45,6 +46,7 @@
           <a href="#takvim">Takvim</a>
           <a href="#ailesi">Ailesi</a>
           <a href="#mektup">Mektup</a>
+          <a href="/yesil-vadi">Yeşil Vadi</a>
         </nav>
       </div>
     </header>
@@ -52,7 +54,8 @@
     <main id="main">
       <section class="hero shell" aria-labelledby="hero-title">
         <div class="hero-text">
-          <h1 id="hero-title" data-age-title>Mars</h1>
+          <h1 id="hero-title">Mars'a hoş geldiniz!</h1>
+          <p class="hero-joke">Uzay giysisine gerek yok.</p>
           <p class="lead" data-orbit-text></p>
           <p class="born">6 Mayıs 2022'de dünyaya geldi.</p>
           <div class="actions">
@@ -149,7 +152,7 @@
       <section id="mektup" class="block shell letter" aria-labelledby="letter-title">
         <div class="block-head">
           <h2 id="letter-title">Mars'a mektup</h2>
-          <p>Mars büyüyünce okusun diye mektupları saklıyoruz. Yazdığın mektup doğrudan babasına gelir.</p>
+          <p>Mars büyüyünce okusun diye mektupları saklıyoruz. Yazdığın mektup babasına gider ve <a href="/yesil-vadi">Yeşil Vadi</a>'de herkesin okuyabileceği duvarda hemen görünür.</p>
         </div>
         <form class="letter-form" data-letter novalidate>
           <label>
@@ -157,7 +160,7 @@
             <input name="name" required maxlength="100" autocomplete="name" />
           </label>
           <label>
-            <span>E-postan <small>(isteğe bağlı, cevap yazabilmemiz için)</small></span>
+            <span>E-postan <small>(isteğe bağlı, cevap yazabilmemiz için; duvarda görünmez)</small></span>
             <input name="email" type="email" maxlength="254" autocomplete="email" />
           </label>
           <label class="wide">

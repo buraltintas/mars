@@ -67,6 +67,7 @@
   const imgSrc = (id, width) => `/img/${id}/${width}`
 
   let album = { photos: [], events: [] }
+  let albumLoaded = false
   const eventsById = new Map()
 
   // ---------- Hero: age and the orbit ----------
@@ -79,10 +80,9 @@
     const progress = isBirthday ? 0 : (dayNumber(today) - dayNumber(last)) / (dayNumber(next) - dayNumber(last))
     const daysLeft = dayNumber(next) - dayNumber(today)
 
-    $('[data-age-title]').textContent = age.years > 0 ? `Mars ${age.years} yaşında` : 'Mars'
     $('[data-orbit-text]').textContent = isBirthday
-      ? `Bugün Mars'ın doğum günü! Güneşin çevresindeki ${ORDINALS[age.years]} turunu tamamladı.`
-      : `Güneşin çevresindeki ${ORDINALS[age.years + 1]} turunda. ${age.years + 1} yaşına girmesine ${daysLeft} gün var.`
+      ? `Bugün Mars'ın doğum günü! ${age.years} yaşına girdi ve güneşin çevresindeki ${ORDINALS[age.years]} turunu tamamladı.`
+      : `Mars ${age.years} yaşında. Güneşin çevresindeki ${ORDINALS[age.years + 1]} turunda, ${age.years + 1} yaşına girmesine ${daysLeft} gün var.`
     $('.born').textContent = `6 Mayıs 2022'de dünyaya geldi. Bugün ${age.years} yıl, ${age.months} ay, ${age.days} günlük.`
 
     if (withOrbit) showOrbit(age.years, progress)
@@ -99,7 +99,9 @@
       const probe = document.createElement('canvas')
       webgl = !!(probe.getContext('webgl2') || probe.getContext('webgl'))
     } catch {}
-    if (!webgl) return drawOrbit(years, progress)
+    // The flat drawing shows at once and stands in while the 3D scene loads.
+    drawOrbit(years, progress)
+    if (!webgl) return
     // The version in the address makes browsers fetch the module again after a change.
     import(`/orbit3d.js?v=${ORBIT_VERSION}`)
       .then((m) => m.mountOrbit(host, { years, progress, reduceMotion, label: `Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[years + 1]} turunda.` }))
@@ -209,16 +211,20 @@
     const day = photo.taken.slice(0, 10)
     const button = el('button', { type: 'button', className: 'tile', ariaLabel: `${formatDate(day)} fotoğrafını büyüt` })
     button.style.setProperty('--r', (photo.w / photo.h).toFixed(3))
-    button.append(
-      el('img', {
+    const img = el('img', {
         src: imgSrc(photo.id, 400),
         srcset: `${imgSrc(photo.id, 400)} 400w, ${imgSrc(photo.id, 800)} 800w`,
         sizes: '(max-width: 560px) 50vw, 300px',
         alt: `Mars, ${formatDate(day)}`,
         loading: 'lazy',
         decoding: 'async',
-      }),
-    )
+      })
+    // The tile shimmers until its photo has arrived, then the photo fades in.
+    const done = () => button.classList.add('loaded')
+    img.addEventListener('load', done, { once: true })
+    img.addEventListener('error', done, { once: true })
+    button.append(img)
+    if (img.complete) done()
     if (photo.video) {
       const play = el('span', { className: 'play' })
       play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
@@ -236,6 +242,19 @@
     const count = $('[data-photo-count]')
     recent.replaceChildren()
     all.replaceChildren()
+
+    // Grey tiles that shimmer until the album arrives, so the section never sits empty.
+    if (!albumLoaded) {
+      count.textContent = 'Fotoğraflar yükleniyor.'
+      for (const r of [1.33, 0.75, 1.5, 1, 1.33, 0.8]) {
+        const ghost = el('div', { className: 'tile skeleton' })
+        ghost.setAttribute('aria-hidden', 'true')
+        ghost.style.setProperty('--r', r)
+        recent.append(ghost)
+      }
+      more.hidden = true
+      return
+    }
 
     if (!photos.length) {
       count.textContent = 'Yeni fotoğraflar eklendikçe burada görünecek.'
@@ -537,8 +556,8 @@
     let token = ''
     let widget = null
 
-    const say = (text, tone) => {
-      status.textContent = text
+    const say = (text, tone, link) => {
+      status.replaceChildren(text, ...(link ? [' ', link] : []))
       status.className = tone ?? ''
     }
 
@@ -607,7 +626,9 @@
         const out = await res.json().catch(() => ({}))
         if (out.ok) {
           form.reset()
-          say('Mektubun yola çıktı. Teşekkürler!', 'ok')
+          // The letter is on the wall of Yeşil Vadi right away.
+          const wall = el('a', { href: out.letter ? `/yesil-vadi#m-${out.letter}` : '/yesil-vadi', textContent: "Yeşil Vadi'de gör" })
+          say("Mektubun yola çıktı. Teşekkürler!", 'ok', wall)
         } else if (out.error === 'invalid') say('Adını ve mektubunu yaz. E-posta yazdıysan doğru olduğundan emin ol.', 'bad')
         else if (out.error === 'captcha') say('Robot doğrulaması tamamlanmadı. Kutuyu yeniden işaretleyip tekrar gönder.', 'bad')
         else if (out.error === 'rate_limited') say('Kısa sürede çok mektup geldi. Bir dakika sonra yeniden dene.', 'bad')
@@ -635,34 +656,21 @@
     renderCalendar()
   }
 
-  // The menu scrolls sideways on narrow screens; mark which side has links out of view.
-  function navEdges() {
-    const nav = $('.top nav')
-    const update = () => {
-      const max = nav.scrollWidth - nav.clientWidth
-      nav.classList.toggle('more-before', nav.scrollLeft > 2)
-      nav.classList.toggle('more-after', nav.scrollLeft < max - 2)
-    }
-    nav.addEventListener('scroll', update, { passive: true })
-    new ResizeObserver(update).observe(nav)
-    update()
-  }
-
-  navEdges()
   setupCalendar()
   setupViewer()
   setupLetter()
   timelineCar()
-  renderAll(false)
+  renderAll(true)
 
   fetch('/api/album')
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
     .then((data) => {
       album = data
+      albumLoaded = true
       renderAll(true)
     })
     .catch(() => {
-      renderHero(true)
+      $('[data-recent]').replaceChildren()
       $('[data-photo-count]').textContent = 'Fotoğraflar şu an yüklenemedi. Biraz sonra sayfayı yenile.'
     })
 })()

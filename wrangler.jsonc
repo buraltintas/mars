@@ -12,8 +12,13 @@
     "directory": "./public",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "/img/*"]
+    "run_worker_first": ["/api/*", "/img/*", "/mektup-kaldir"]
   },
+  // Letters on the Yeşil Vadi page. The portfolio worker (burak-altintas) writes to the
+  // same database when a letter comes in. Free plan limits are far above what letters need.
+  "d1_databases": [
+    { "binding": "LETTERS", "database_name": "mars-letters", "database_id": "c2639f3d-2267-4c3f-b091-7fa0fbff5ebd", "migrations_dir": "migrations" }
+  ],
   // The Drive folder must be shared as "Anyone with the link can view".
   // DRIVE_API_KEY is a secret: `npx wrangler secret put DRIVE_API_KEY`.
   "vars": { "DRIVE_FOLDER_ID": "1ZyXODFT6533Sh6oCKeMPWFq9PfPR1P70" },

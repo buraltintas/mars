@@ -1,5 +1,6 @@
 // Mars's site on Cloudflare Workers. Pages are static files in public/; this worker
-// reads the photo albums from a Google Drive folder and serves the photos.
+// reads the photo albums from a Google Drive folder, serves the photos, and lists the
+// letters on the Yeşil Vadi page.
 //
 // Drive layout: the main folder holds loose photos, and each subfolder is one memory
 // on the timeline, named "YYYY-MM-DD Title" ("2023-05-06 1. yaş doğum günü") or, when
@@ -7,6 +8,7 @@
 
 interface Env {
   ASSETS: Fetcher
+  LETTERS: D1Database
   DRIVE_FOLDER_ID?: string
   DRIVE_API_KEY?: string
   // "1" in .dev.vars shows generated sample photos, for working on the page locally.
@@ -56,6 +58,8 @@ export default {
       const album = await loadAlbum(env, ctx)
       return json(album, 200, { 'cache-control': 'public, max-age=60' })
     }
+    if (url.pathname === '/api/letters') return letters(env)
+    if (url.pathname === '/mektup-kaldir') return removeLetter(request, env, url)
     const img = url.pathname.match(/^\/img\/([\w-]{6,80})\/(\d{3,4})$/)
     if (img) return image(env, ctx, img[1], Number(img[2]))
     if (url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404)
@@ -198,6 +202,49 @@ async function image(env: Env, ctx: ExecutionContext, id: string, width: number)
   })
   ctx.waitUntil(caches.default.put(key, res.clone()))
   return res
+}
+
+// Letters for the Yeşil Vadi page, newest first. Only the name, the text and the time.
+async function letters(env: Env): Promise<Response> {
+  const { results } = await env.LETTERS.prepare(
+    'SELECT id, name, message, created_at AS sent FROM letters WHERE hidden = 0 ORDER BY created_at DESC LIMIT 1000',
+  ).all()
+  return json({ letters: results }, 200, { 'cache-control': 'no-store' })
+}
+
+// The "remove from the wall" link in Burak's email. Opening the link only asks; the
+// button posts, so a mail app that opens links to check them removes nothing.
+async function removeLetter(request: Request, env: Env, url: URL): Promise<Response> {
+  const form = request.method === 'POST' ? await request.formData() : null
+  const id = String(form?.get('id') ?? url.searchParams.get('id') ?? '')
+  const key = String(form?.get('key') ?? url.searchParams.get('key') ?? '')
+  const letter = await env.LETTERS.prepare('SELECT name, message, hidden FROM letters WHERE id = ? AND remove_key = ?')
+    .bind(id, key)
+    .first<{ name: string; message: string; hidden: number }>()
+  if (!letter) return page('Mektup bulunamadı', '<p>Bu bağlantı eski ya da eksik. Mektup silinmiş olabilir.</p>', 404)
+  if (form) {
+    await env.LETTERS.prepare('UPDATE letters SET hidden = 1 WHERE id = ?').bind(id).run()
+    return page('Mektup kaldırıldı', `<p>${escape(letter.name)} adlı kişinin mektubu artık Yeşil Vadi'de görünmüyor.</p><p><a class="button quiet" href="/yesil-vadi">Yeşil Vadi'ye dön</a></p>`)
+  }
+  if (letter.hidden) return page('Mektup zaten kaldırılmış', `<p>${escape(letter.name)} adlı kişinin mektubu Yeşil Vadi'de görünmüyor.</p>`)
+  const excerpt = letter.message.length > 400 ? `${letter.message.slice(0, 400)}…` : letter.message
+  return page(
+    'Mektubu duvardan kaldır',
+    `<p>Bu mektup Yeşil Vadi'den kaldırılacak. E-postandaki kopyası durur.</p>
+<blockquote>${escape(excerpt)}<footer>${escape(letter.name)}</footer></blockquote>
+<form method="post"><input type="hidden" name="id" value="${escape(id)}"><input type="hidden" name="key" value="${escape(key)}">
+<button class="button" type="submit">Duvardan kaldır</button> <a class="button quiet" href="/yesil-vadi">Vazgeç</a></form>`,
+  )
+}
+
+const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+function page(title: string, body: string, status = 200): Response {
+  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${title}</title><link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="/styles.css"></head><body><main class="shell remove-page"><h1>${title}</h1>${body}</main></body></html>`
+  return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
 }
 
 // Sample photos for local work: plain coloured cards with the date on them.
