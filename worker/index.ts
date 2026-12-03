@@ -1,8 +1,9 @@
 // Mars's site on Cloudflare Workers. Pages are static files in public/; this worker
 // reads the photo albums from a Google Drive folder and serves the photos.
 //
-// Drive layout: the main folder holds loose photos, and each subfolder is one event
-// on the timeline, named "YYYY-MM-DD Title", e.g. "2023-05-06 1. yaş doğum günü".
+// Drive layout: the main folder holds loose photos, and each subfolder is one memory
+// on the timeline, named "YYYY-MM-DD Title" ("2023-05-06 1. yaş doğum günü") or, when
+// the exact day doesn't matter, "YYYY-MM Title" ("2026-07 Yaz tatili").
 
 interface Env {
   ASSETS: Fetcher
@@ -121,17 +122,20 @@ async function readDrive(root: string, apiKey: string): Promise<Album> {
   const photos: Photo[] = top.filter(isMedia).map((f) => toPhoto(f))
   const events: Event[] = []
   folders.forEach((folder, i) => {
-    const named = folder.name.match(/^(\d{4}-\d{2}-\d{2})\s+(.+)$/)
+    const named = folder.name.match(/^(\d{4}-\d{2})(-\d{2})?\s+(.+)$/)
+    const day = named?.[2] ? named[1] + named[2] : undefined
     const media = inside[i].filter(isMedia)
-    const eventPhotos = media.map((f) => toPhoto(f, folder.id, named?.[1]))
+    const eventPhotos = media.map((f) => toPhoto(f, folder.id, day ?? (named ? `${named[1]}-01` : undefined)))
     photos.push(...eventPhotos)
-    const date = named?.[1] ?? eventPhotos.map((p) => p.taken.slice(0, 10)).sort()[0]
+    // A month-only name takes the day of its first photo from that month.
+    const days = eventPhotos.map((p) => p.taken.slice(0, 10)).sort()
+    const date = day ?? (named ? (days.find((d) => d.startsWith(named[1])) ?? `${named[1]}-01`) : days[0])
     if (!date) return
     eventPhotos.sort((a, b) => a.taken.localeCompare(b.taken))
     events.push({
       id: folder.id,
       date,
-      title: (named?.[2] ?? folder.name).trim(),
+      title: (named?.[3] ?? folder.name).trim(),
       description: folder.description?.trim() || undefined,
       cover: eventPhotos.find((p) => !p.video)?.id,
       count: eventPhotos.length,

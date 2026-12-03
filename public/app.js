@@ -70,7 +70,6 @@
 
   // ---------- Hero: age and the orbit ----------
 
-  // The orbit waits for the album so Mars's newest photo can ride on it.
   function renderHero(withOrbit) {
     const age = ageOn(today)
     const isBirthday = today.slice(5) === BIRTH.slice(5)
@@ -85,57 +84,69 @@
       : `Güneşin çevresindeki ${ORDINALS[age.years + 1]} turunda. ${age.years + 1} yaşına girmesine ${daysLeft} gün var.`
     $('.born').textContent = `6 Mayıs 2022'de dünyaya geldi. Bugün ${age.years} yıl, ${age.months} ay, ${age.days} günlük.`
 
-    if (withOrbit) drawOrbit(age.years, progress, album.photos.find((p) => !p.video))
+    if (withOrbit) drawOrbit(age.years, progress)
   }
 
-  function drawOrbit(years, progress, photo) {
+  // The orbit as a race track: one lap around the sun for every year, with a little
+  // red race car where Mars is today and the start line where each birthday falls.
+  function drawOrbit(years, progress) {
     const size = 440
     const c = size / 2
     const total = years + 1
-    const inner = 72
-    const outer = 196
+    const inner = 74
+    const outer = 192
     const radius = (k) => (total === 1 ? outer : inner + ((k - 1) * (outer - inner)) / (total - 1))
     const R = radius(total)
-    const ns = 'http://www.w3.org/2000/svg'
 
-    const rings = []
+    const laps = []
     for (let k = 1; k <= years; k++) {
-      rings.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--plum)" stroke-opacity="${0.25 + (0.45 * k) / total}" stroke-width="2"/>`)
+      laps.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--track)" stroke-opacity="${0.3 + (0.5 * k) / total}" stroke-width="3"/>`)
     }
+    // Lap numbers sit just before the start line, on their own lap.
     const labels = []
     for (let k = 1; k <= total; k++) {
-      const y = c - radius(k)
+      const r = radius(k)
+      const x = c - 24
+      const y = c - Math.sqrt(r * r - 24 * 24)
       const upcoming = k === total
       labels.push(
-        `<g><circle cx="${c}" cy="${y}" r="12" fill="${upcoming ? 'var(--sky)' : 'var(--paper)'}" stroke="${upcoming ? 'var(--sun)' : 'var(--plum)'}" stroke-width="2" ${upcoming ? 'stroke-dasharray="3 3"' : ''}/>` +
-          `<text class="ring-label" x="${c}" y="${y + 4.5}" text-anchor="middle">${k}</text></g>`,
+        `<circle cx="${x}" cy="${y}" r="11" fill="var(--paper)" stroke="${upcoming ? 'var(--sun)' : 'var(--track)'}" stroke-width="2" ${upcoming ? 'stroke-dasharray="3 3"' : ''}/>` +
+          `<text class="ring-label" x="${x}" y="${y + 4.5}" text-anchor="middle">${k}</text>`,
       )
     }
-    const planet = photo
-      ? `<image href="${imgSrc(photo.id, 400)}" x="-28" y="-28" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#planet-clip)"/>`
-      : `<circle r="28" fill="var(--planet)"/>`
 
-    const svg = `<svg xmlns="${ns}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Güneşin çevresinde ${years} tamamlanmış halka; Mars ${ORDINALS[total]} halkada ilerliyor.">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[total]} turunda.">
       <defs>
         <radialGradient id="sun-glow"><stop offset="0" stop-color="#ffd54a"/><stop offset="0.6" stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
-        <clipPath id="planet-clip"><circle r="28"/></clipPath>
+        <pattern id="checks" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#fff"/><rect width="5" height="5" fill="var(--ink)"/><rect x="5" y="5" width="5" height="5" fill="var(--ink)"/></pattern>
       </defs>
-      <circle cx="${c}" cy="${c}" r="58" fill="url(#sun-glow)" opacity="0.45"/>
-      <circle cx="${c}" cy="${c}" r="32" fill="var(--sun)"/>
-      ${rings.join('')}
-      <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--mist)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
-      <path data-arc fill="none" stroke="var(--plum)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="${c}" cy="${c}" r="60" fill="url(#sun-glow)" opacity="0.45"/>
+      <circle cx="${c}" cy="${c}" r="34" fill="var(--sun)"/>
+      ${laps.join('')}
+      <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--mist)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+      <rect x="${c - 5}" y="${c - outer - 12}" width="10" height="${outer - inner + 24}" fill="url(#checks)" rx="2"/>
+      <path data-arc fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
       ${labels.join('')}
-      <g data-planet>
-        <circle r="34" fill="var(--sky)"/>
-        ${planet}
-        <circle r="28" fill="none" stroke="var(--plum)" stroke-width="3"/>
+      <g data-car>
+        <ellipse cx="-1" cy="3" rx="31" ry="15" fill="var(--ink)" opacity="0.14"/>
+        <rect x="-23" y="-16" width="10" height="5" rx="2" fill="var(--ink)"/>
+        <rect x="-23" y="11" width="10" height="5" rx="2" fill="var(--ink)"/>
+        <rect x="11" y="-15" width="10" height="5" rx="2" fill="var(--ink)"/>
+        <rect x="11" y="10" width="10" height="5" rx="2" fill="var(--ink)"/>
+        <path d="M-27 -12 Q-31 -12 -31 -7 V7 Q-31 12 -27 12 L-14 14 Q-6 14.5 2 12.5 L18 11.5 Q27 11 30 5 Q32 0 30 -5 Q27 -11 18 -11.5 L2 -12.5 Q-6 -14.5 -14 -14 Z" fill="var(--accent)" stroke="#7a1420" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M3 -9 L12 -7.5 Q14 0 12 7.5 L3 9 Q5 0 3 -9 Z" fill="#7fd8e6" stroke="#7a1420" stroke-width="1.2"/>
+        <path d="M-21 -8 L-13 -9 Q-11.5 0 -13 9 L-21 8 Q-22.5 0 -21 -8 Z" fill="#7fd8e6" stroke="#7a1420" stroke-width="1.2"/>
+        <path d="M15 -4.5 L22 -1.5 L19 -0.5 L24.5 4 L16 1 L18.8 0 Z" fill="var(--sun)"/>
+        <path d="M24 -9.5 L29 -5.5 L26.5 -4 Z" fill="var(--sun)"/>
+        <path d="M24 9.5 L29 5.5 L26.5 4 Z" fill="var(--sun)"/>
+        <rect x="-31.5" y="-9" width="2.5" height="5" rx="1" fill="#7a1420"/>
+        <rect x="-31.5" y="4" width="2.5" height="5" rx="1" fill="#7a1420"/>
       </g>
     </svg>`
     const host = $('[data-orbit]')
     host.innerHTML = svg
     const arc = $('[data-arc]', host)
-    const body = $('[data-planet]', host)
+    const car = $('[data-car]', host)
 
     const place = (p) => {
       const angle = p * Math.PI * 2
@@ -143,14 +154,15 @@
       const y = c - R * Math.cos(angle)
       const large = p > 0.5 ? 1 : 0
       arc.setAttribute('d', p > 0.002 ? `M ${c} ${c - R} A ${R} ${R} 0 ${large} 1 ${x.toFixed(2)} ${y.toFixed(2)}` : '')
-      body.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
+      // Seen from above, the car points along the track as it drives clockwise.
+      car.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${((angle * 180) / Math.PI).toFixed(1)}) scale(1.1)`)
     }
 
-    // The one moving moment on the page: Mars travels to today's spot on his orbit.
+    // The one moving moment on the page: the car drives to today's spot on the lap.
     if (reduceMotion || host.dataset.drawn) return place(progress)
     host.dataset.drawn = '1'
     const start = performance.now()
-    const duration = 1600
+    const duration = 1800
     const step = (now) => {
       const t = Math.min(1, (now - start) / duration)
       place(progress * (1 - Math.pow(1 - t, 3)))
@@ -388,8 +400,8 @@
     $('[data-calendar]').append(
       el('ul', { className: 'cal-legend' }, [
         el('li', {}, [el('i', { style: 'background: var(--sun)' }), 'Doğum günü']),
-        el('li', {}, [el('i', { style: 'background: var(--plum)' }), 'Anı']),
-        el('li', {}, [el('i', { style: 'border: 2px solid var(--plum)' }), 'Bugün']),
+        el('li', {}, [el('i', { style: 'background: var(--accent)' }), 'Anı']),
+        el('li', {}, [el('i', { style: 'border: 2px solid var(--accent)' }), 'Bugün']),
       ]),
     )
   }
