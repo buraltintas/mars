@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Yeşil Vadi | Mars Altıntaş</title>
-    <meta name="description" content="Mars'a yazılan mektuplar, en yenisi en üstte." />
+    <meta name="description" content="Ailesinin ve onu sevenlerin Mars'a yazdığı mektuplar." />
     <meta name="robots" content="noindex, nofollow, noimageindex" />
     <meta name="theme-color" content="#f1f5fb" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
@@ -52,8 +52,8 @@
       <section class="hero vadi-hero shell" aria-labelledby="vadi-title">
         <div class="hero-text">
           <h1 id="vadi-title">Yeşil Vadi</h1>
-          <p class="lead">Mars'a yazılan mektuplar burada, en yenisi en üstte.</p>
-          <p class="born" data-letter-count>Mektuplar vadiden geliyor.</p>
+          <p class="lead">Mars'a yazılan mektupları burada saklıyoruz. Okumayı öğrenince hepsini buradan okuyacak.</p>
+          <p class="born" data-letter-count>Mektuplar yükleniyor.</p>
           <div class="actions">
             <a class="button" href="#yaz">Mars'a mektup yaz</a>
             <a class="button quiet" href="#neden">Neden Yeşil Vadi?</a>
@@ -181,12 +181,13 @@
           <p>NASA'nın Phoenix aracı 25 Mayıs 2008'de Mars'ın kuzey kutbuna yakın ovalara, Yeşil Vadi denen yere indi. Güvertesinde camdan yapılmış küçük bir DVD vardı.</p>
           <p>Diski Planetary Society hazırladı. İçinde Mars üzerine 80 öykü ve yazı, Carl Sagan ile Arthur C. Clarke'ın bir gün Mars'ta yaşayacak insanlara mesajları ve 250 bini aşkın insanın adı var. Etiketinde "Dikkat astronotlar: Bunu yanınıza alın" yazıyor.</p>
           <p>Phoenix Kasım 2008'de sustu. Disk yüzlerce, belki binlerce yıl dayansın diye yapıldı ve Mars'a gidecek ilk insanları bekliyor. Planetary Society ona Mars'taki ilk kütüphane diyor.</p>
-          <p class="why-end">Bu sayfadaki mektuplar da Mars'ı bekliyor. Okumayı öğrendiğinde hepsi burada olacak.</p>
+          <p class="why-end">Diskteki yazılar Mars'a gidecek ilk insanları bekliyor, bu sayfadaki mektuplar da Mars'ı.</p>
           <p class="sources">Kaynaklar: <a href="https://science.nasa.gov/mission/mars-phoenix/" target="_blank" rel="noopener">NASA</a>, <a href="https://www.planetary.org/press-releases/0527_Phoenix_Takes_Image_of_First_Library_on" target="_blank" rel="noopener">The Planetary Society</a></p>
         </aside>
 
         <section class="feed" aria-labelledby="letters-title">
           <h2 id="letters-title" class="visually-hidden">Mektuplar</h2>
+          <div data-letters></div>
           <article class="letter-card write-card" id="yaz" aria-labelledby="write-title">
             <div class="franking">
               <svg class="stamp blank-stamp" viewBox="0 0 60 72" aria-hidden="true">
@@ -195,7 +196,7 @@
               </svg>
             </div>
             <h2 id="write-title">Mars'a bir mektup yaz</h2>
-            <p class="write-note">Gönderdiğin mektup hemen aşağıda, duvarın en üstünde görünür. E-postan görünmez, sadece babasına gider.</p>
+            <p class="write-note">Mektubun babasına gider ve duvarın en üstüne asılır.</p>
             <form class="letter-form" data-letter="wall" novalidate>
               <label>
                 <span>Adın</span>
@@ -204,6 +205,7 @@
               <label>
                 <span>E-postan <small>(isteğe bağlı)</small></span>
                 <input name="email" type="email" maxlength="254" autocomplete="email" />
+                <small class="hint">Sadece sana cevap yazmak için. Duvarda görünmez.</small>
               </label>
               <label class="wide">
                 <span>Mektubun</span>
@@ -220,7 +222,6 @@
               </div>
             </form>
           </article>
-          <div data-letters></div>
         </section>
       </div>
     </main>

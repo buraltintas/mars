@@ -101,7 +101,7 @@
     if (!webgl) return
     // The version in the address makes browsers fetch the module again after a change.
     import(`/orbit3d.js?v=${ORBIT_VERSION}`)
-      .then((m) => m.mountOrbit(host, { years, progress, reduceMotion, label: `Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[years + 1]} turunda.` }))
+      .then((m) => m.mountOrbit(host, { years, progress, reduceMotion, label: `Mars güneşin çevresinde ${years} tur tamamladı, şimdi ${ORDINALS[years + 1]} turunda.` }))
       .then((orbit) => {
         const button = $('[data-lap]')
         if (reduceMotion) return
@@ -145,7 +145,7 @@
       rays.push(`<path d="M${c - 6.5} ${c - 40} L${c - 1.4} ${tip + 1.5} Q${c} ${tip - 1} ${c + 1.4} ${tip + 1.5} L${c + 6.5} ${c - 40} Z" fill="${i % 2 ? '#ffc21a' : '#f5a300'}" transform="rotate(${i * 30} ${c} ${c})"/>`)
     }
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[total]} turunda.">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Mars güneşin çevresinde ${years} tur tamamladı, şimdi ${ORDINALS[total]} turunda.">
       <defs>
         <radialGradient id="sun-ball" cx="0.42" cy="0.4" r="0.65"><stop offset="0" stop-color="#ffd84d"/><stop offset="0.7" stop-color="#f7b500"/><stop offset="1" stop-color="#f08c00"/></radialGradient>
         <radialGradient id="sun-glow"><stop offset="0" stop-color="#ffd54a"/><stop offset="0.6" stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
@@ -254,8 +254,8 @@
     }
 
     if (!photos.length) {
-      count.textContent = 'Yeni fotoğraflar eklendikçe burada görünecek.'
-      recent.append(el('p', { className: 'empty', textContent: 'Fotoğraflar çok yakında burada.' }))
+      count.textContent = 'Henüz fotoğraf yok.'
+      recent.append(el('p', { className: 'empty', textContent: 'Eklenen fotoğraflar burada görünecek.' }))
       more.hidden = true
       return
     }

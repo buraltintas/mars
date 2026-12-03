@@ -92,10 +92,10 @@
         const out = await res.json().catch(() => ({}))
         if (out.ok) {
           form.reset()
-          // The letter is on the Yeşil Vadi wall right away: just below the form there,
+          // The letter is on the Yeşil Vadi wall right away: at the top of the wall there,
           // a link away on the home page.
           form.dispatchEvent(new CustomEvent('letter-sent', { bubbles: true, detail: { id: out.letter } }))
-          if (onWall) say('Mektubun yola çıktı, duvarın en üstüne asıldı. Teşekkürler!', 'ok')
+          if (onWall) say('Mektubun duvarın en üstüne asıldı. Teşekkürler!', 'ok')
           else say('Mektubun yola çıktı. Teşekkürler!', 'ok', el('a', { href: out.letter ? `/yesil-vadi#m-${out.letter}` : '/yesil-vadi', textContent: "Yeşil Vadi'de gör" }))
         } else if (out.error === 'invalid') say('Adını ve mektubunu yaz. E-posta yazdıysan doğru olduğundan emin ol.', 'bad')
         else if (out.error === 'captcha') say('Robot doğrulaması tamamlanmadı. Kutuyu yeniden işaretleyip tekrar gönder.', 'bad')

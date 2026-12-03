@@ -884,6 +884,11 @@ h3 {
   color: var(--muted);
 }
 
+.letter-form .hint {
+  font-size: 14px;
+  margin-top: -2px;
+}
+
 .letter-form .wide {
   grid-column: 1 / -1;
 }
@@ -1410,7 +1415,7 @@ h3 {
 
 /* The form at the top of the wall: a blank airmail sheet waiting for a stamp. */
 .write-card {
-  margin-bottom: 48px;
+  margin-top: 48px;
   rotate: -0.3deg;
 }
 
@@ -1428,6 +1433,8 @@ h3 {
 
 .write-card .letter-form {
   max-width: none;
+  /* The form is its own grid box: next to the floated stamp it would shrink to fit beside it. */
+  clear: both;
 }
 
 .blank-stamp {

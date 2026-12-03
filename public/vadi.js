@@ -137,7 +137,7 @@
     host.replaceChildren()
     if (!letters.length) {
       count.textContent = 'Vadide henüz mektup yok.'
-      host.append(el('p', { className: 'empty', textContent: 'İlk mektubu sen yaz. Mars büyüyünce burada ilk onu okuyacak.' }))
+      host.append(el('p', { className: 'empty', textContent: 'Henüz mektup yok. İlkini sen yazabilirsin.' }))
       return
     }
     count.textContent = `Vadide ${letters.length} mektup var.`
