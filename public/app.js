@@ -416,7 +416,7 @@
       const birthday = date.slice(5) === BIRTH.slice(5) && date >= BIRTH
       const notes = []
       if (date === BIRTH) notes.push('Mars doğdu')
-      else if (birthday) notes.push('Mars’ın doğum günü')
+      else if (birthday) notes.push("Mars'ın doğum günü")
       if (event) notes.push(event.title)
       if (photos.length) notes.push(`${photos.length} fotoğraf`)
 
