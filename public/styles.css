@@ -805,6 +805,27 @@ h3 {
   line-height: 1.2;
 }
 
+/* A small black ribbon on the frame of a photo, in memory of someone. */
+.people .portrait {
+  position: relative;
+  display: inline-block;
+}
+
+.memory-ribbon {
+  position: absolute;
+  top: -2px;
+  right: 2px;
+  width: 30px;
+  height: 36px;
+  filter: drop-shadow(0 1px 2px rgba(20, 33, 61, 0.28));
+}
+
+.memory-ribbon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .friends img {
   box-shadow: 0 0 0 2px var(--sun);
 }
