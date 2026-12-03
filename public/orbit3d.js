@@ -35,27 +35,6 @@ const softDisc = (color, alpha) =>
     g.fillRect(0, 0, s, s)
   })
 
-// A lap number. This year's lap is red like the line Mars is driving on.
-function lapLabel(n, current) {
-  const texture = canvasTexture(128, (g, s) => {
-    g.beginPath()
-    g.arc(s / 2, s / 2, s / 2 - 8, 0, Math.PI * 2)
-    g.fillStyle = current ? '#d62839' : '#ffffff'
-    g.fill()
-    g.lineWidth = 8
-    g.strokeStyle = current ? '#ffffff' : '#2353b8'
-    g.stroke()
-    g.fillStyle = current ? '#ffffff' : '#14213d'
-    g.font = '800 64px "Baloo 2", ui-rounded, sans-serif'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillText(String(n), s / 2, s / 2 + 5)
-  })
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }))
-  sprite.scale.setScalar(0.38)
-  return sprite
-}
-
 // A friendly race car built from simple shapes. It faces +x.
 function makeCar() {
   const car = new THREE.Group()
@@ -279,14 +258,6 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   line.rotation.x = -Math.PI / 2
   line.position.set(0, 0.006, -(inner + outer) / 2)
   world.add(line)
-  // Lap numbers in one row on the right, where the laps are furthest apart on screen.
-  let upcoming = null
-  for (let k = 1; k <= total; k++) {
-    const sprite = lapLabel(k, k === total)
-    sprite.position.set(radius(k), 0.12, 0)
-    world.add(sprite)
-    if (k === total) upcoming = sprite
-  }
 
   const { car, body, wheels } = makeCar()
   car.scale.setScalar(1.25)
@@ -374,9 +345,6 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
       if (t >= 1) lap = null
     }
     place(angle)
-    // This year's number steps aside while the car drives past it.
-    const away = Math.abs(((angle - Math.PI / 2) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI)
-    upcoming.material.opacity = Math.min(1, Math.max(0, (away - 0.12) / 0.2))
 
     for (const w of wheels) w.rotation.z -= speed * 0.5
     body.position.y = speed > 0.05 ? 0.006 * Math.sin(time * 40) : 0.004 * Math.sin(time * 7)

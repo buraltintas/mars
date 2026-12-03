@@ -296,13 +296,6 @@ h3 {
   margin-top: 4px;
 }
 
-.orbit .ring-label {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 13px;
-  fill: var(--ink);
-}
-
 @media (max-width: 820px) {
   .hero {
     grid-template-columns: 1fr;

@@ -8,7 +8,7 @@
   // Letters go to Burak through the API on his own site.
   const LETTER_API = 'https://burak-altintas.com/api/contact'
   const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
-  const ORBIT_VERSION = '8'
+  const ORBIT_VERSION = '9'
   const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -127,18 +127,6 @@
     for (let k = 1; k <= years; k++) {
       laps.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--track)" stroke-opacity="${0.3 + (0.5 * k) / total}" stroke-width="3"/>`)
     }
-    // Lap numbers in one row on the right, each on its own lap.
-    const labels = []
-    for (let k = 1; k <= total; k++) {
-      const x = c + radius(k)
-      const y = c
-      const upcoming = k === total
-      labels.push(
-        `<circle cx="${x}" cy="${y}" r="11" fill="${upcoming ? 'var(--accent)' : 'var(--paper)'}" stroke="${upcoming ? 'var(--paper)' : 'var(--track)'}" stroke-width="2"/>` +
-          `<text class="ring-label" x="${x}" y="${y + 4.5}" text-anchor="middle"${upcoming ? ' style="fill:#fff"' : ''}>${k}</text>`,
-      )
-    }
-
     // Twelve rays round the sun, long and short in turn.
     const rays = []
     for (let i = 0; i < 12; i++) {
@@ -159,7 +147,6 @@
       <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--mist)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
       <rect x="${c - 5}" y="${c - outer - 12}" width="10" height="${outer - inner + 24}" fill="url(#checks)" rx="2"/>
       <path data-arc fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
-      ${labels.join('')}
       <g data-car>
         <ellipse cx="-1" cy="3" rx="31" ry="15" fill="var(--ink)" opacity="0.14"/>
         <rect x="-23" y="-16" width="10" height="5" rx="2" fill="var(--ink)"/>
