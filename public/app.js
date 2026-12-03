@@ -8,7 +8,7 @@
   // Letters go to Burak through the API on his own site.
   const LETTER_API = 'https://burak-altintas.com/api/contact'
   const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
-  const ORBIT_VERSION = '13'
+  const ORBIT_VERSION = '14'
   const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -117,23 +117,26 @@
   function drawOrbit(years, progress) {
     const size = 440
     const c = size / 2
+    // One lap for every year, the last five at most, so there is room for the numbers.
     const total = years + 1
+    const first = Math.max(1, total - 4)
+    const shown = total - first + 1
     const inner = 74
     const outer = 192
-    const radius = (k) => (total === 1 ? outer : inner + ((k - 1) * (outer - inner)) / (total - 1))
+    const radius = (k) => (shown === 1 ? outer : inner + ((k - first) * (outer - inner)) / (shown - 1))
     const R = radius(total)
 
     const laps = []
-    for (let k = 1; k <= years; k++) {
-      laps.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--track)" stroke-opacity="${0.3 + (0.5 * k) / total}" stroke-width="3"/>`)
+    for (let k = first; k <= years; k++) {
+      laps.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--track)" stroke-opacity="${0.3 + (0.5 * (k - first + 1)) / shown}" stroke-width="3"/>`)
     }
     // The start line as a strip of asphalt with every lap's number painted where that
     // lap crosses it; this year's number is in yellow paint.
     const strip = [`<rect x="${c - 16}" y="${c - outer - 14}" width="32" height="${outer - inner + 28}" fill="#2b3348"/>`]
     strip.push(`<rect x="${c - 16}" y="${c - outer - 14}" width="7" height="${outer - inner + 28}" fill="url(#checks)"/>`)
     strip.push(`<rect x="${c + 9}" y="${c - outer - 14}" width="7" height="${outer - inner + 28}" fill="url(#checks)"/>`)
-    for (let k = 1; k <= total; k++) {
-      strip.push(`<text class="lap-number" x="${c}" y="${c - radius(k) + 5}" text-anchor="middle" style="fill:${k === total ? '#f4b400' : '#f4f6fb'}">${k}</text>`)
+    for (let k = first; k <= total; k++) {
+      strip.push(`<text class="lap-number" x="${c}" y="${c - radius(k) + 5}" text-anchor="middle"${k > 9 ? ' textLength="17" lengthAdjust="spacingAndGlyphs"' : ''} style="fill:${k === total ? '#f4b400' : '#f4f6fb'}">${k}</text>`)
     }
 
     // Twelve rays round the sun, long and short in turn.

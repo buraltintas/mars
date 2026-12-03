@@ -37,7 +37,7 @@ const softDisc = (color, alpha) =>
 
 // The start line as a strip of asphalt with checkered edges and every lap's number
 // painted on it, where that lap crosses. This year's number is in yellow paint.
-function startStrip(width, length, laps, farEnd, current) {
+function startStrip(width, length, laps, farEnd) {
   const PX = 460
   const canvas = document.createElement('canvas')
   const w = (canvas.width = Math.round(width * PX))
@@ -65,12 +65,15 @@ function startStrip(width, length, laps, farEnd, current) {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.globalAlpha = 0.95
-  laps.forEach((r, i) => {
+  const room = w - 4 * sq - 24
+  laps.forEach(({ n, r, now }) => {
+    const text = String(n)
     g.save()
     g.translate(w / 2, (farEnd - r) * PX + 16 * STRETCH)
-    g.scale(1, STRETCH)
-    g.fillStyle = i + 1 === current ? '#f4b400' : '#f4f6fb'
-    g.fillText(String(i + 1), 0, 0)
+    // Two-digit numbers are squeezed sideways to fit between the checkers.
+    g.scale(Math.min(1, room / g.measureText(text).width), STRETCH)
+    g.fillStyle = now ? '#f4b400' : '#f4f6fb'
+    g.fillText(text, 0, 0)
     g.restore()
   })
   g.globalAlpha = 1
@@ -256,20 +259,22 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   }
   const sunWorld = new THREE.Vector3()
 
-  // One lap for every year.
+  // One lap for every year, the last five at most, so there is room for the numbers.
   const total = years + 1
+  const first = Math.max(1, total - 4)
+  const shown = total - first + 1
   const inner = 1.5
   const outer = 3.45
-  const radius = (k) => (total === 1 ? outer : inner + ((k - 1) * (outer - inner)) / (total - 1))
+  const radius = (k) => (shown === 1 ? outer : inner + ((k - first) * (outer - inner)) / (shown - 1))
   const R = radius(total)
   // Each lap stops at the edges of the start strip.
   const STRIP = 0.6
   const gap = (r) => STRIP / 2 / r
-  for (let k = 1; k <= years; k++) {
+  for (let k = first; k <= years; k++) {
     const r = radius(k)
     const ring = new THREE.Mesh(
       new THREE.TubeGeometry(new LapCurve(r, gap(r), Math.PI * 2 - gap(r), 0), 200, 0.03, 8, false),
-      new THREE.MeshStandardMaterial({ color: C.track, transparent: true, opacity: 0.35 + (0.55 * k) / total, roughness: 0.5 }),
+      new THREE.MeshStandardMaterial({ color: C.track, transparent: true, opacity: 0.35 + (0.55 * (k - first + 1)) / shown, roughness: 0.5 }),
     )
     world.add(ring)
   }
@@ -291,8 +296,8 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   // The start line, where every birthday falls.
   // It reaches a little past the outer lap and stops short of the sun's rays.
   const stripLength = outer - inner + 0.5
-  const laps = Array.from({ length: total }, (_, i) => radius(i + 1))
-  const stripTexture = startStrip(STRIP, stripLength, laps, outer + 0.3, total)
+  const laps = Array.from({ length: shown }, (_, i) => ({ n: first + i, r: radius(first + i), now: first + i === total }))
+  const stripTexture = startStrip(STRIP, stripLength, laps, outer + 0.3)
   stripTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   const strip = new THREE.Mesh(new THREE.PlaneGeometry(STRIP, stripLength), new THREE.MeshBasicMaterial({ map: stripTexture }))
   strip.rotation.x = -Math.PI / 2
