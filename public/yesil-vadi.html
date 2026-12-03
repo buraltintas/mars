@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="/styles.css" />
     <script src="/nav.js" defer></script>
     <script src="/vadi.js" defer></script>
+    <script src="/letter.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">İçeriğe geç</a>
@@ -42,7 +43,7 @@
           <a href="/#anilar">Anılar</a>
           <a href="/#takvim">Takvim</a>
           <a href="/#ailesi">Ailesi</a>
-          <a href="/#mektup">Mektup</a>
+          <a href="#yaz">Mektup</a>
           <a href="/yesil-vadi" aria-current="page">Yeşil Vadi</a>
         </nav>
       </div>
@@ -54,7 +55,7 @@
           <p class="lead">Mars'a yazılan mektuplar burada, en yenisi en üstte.</p>
           <p class="born" data-letter-count>Mektuplar vadiden geliyor.</p>
           <div class="actions">
-            <a class="button" href="/#mektup">Mars'a mektup yaz</a>
+            <a class="button" href="#yaz">Mars'a mektup yaz</a>
             <a class="button quiet" href="#neden">Neden Yeşil Vadi?</a>
           </div>
         </div>
@@ -186,6 +187,39 @@
 
         <section class="feed" aria-labelledby="letters-title">
           <h2 id="letters-title" class="visually-hidden">Mektuplar</h2>
+          <article class="letter-card write-card" id="yaz" aria-labelledby="write-title">
+            <div class="franking">
+              <svg class="stamp blank-stamp" viewBox="0 0 60 72" aria-hidden="true">
+                <rect x="3" y="3" width="54" height="66" rx="3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 4" />
+                <text x="30" y="42" text-anchor="middle">pul</text>
+              </svg>
+            </div>
+            <h2 id="write-title">Mars'a bir mektup yaz</h2>
+            <p class="write-note">Gönderdiğin mektup hemen aşağıda, duvarın en üstünde görünür. E-postan görünmez, sadece babasına gider.</p>
+            <form class="letter-form" data-letter="wall" novalidate>
+              <label>
+                <span>Adın</span>
+                <input name="name" required maxlength="100" autocomplete="name" />
+              </label>
+              <label>
+                <span>E-postan <small>(isteğe bağlı)</small></span>
+                <input name="email" type="email" maxlength="254" autocomplete="email" />
+              </label>
+              <label class="wide">
+                <span>Mektubun</span>
+                <textarea name="message" required maxlength="5000" rows="6" placeholder="Sevgili Mars,"></textarea>
+              </label>
+              <!-- People never see this field; bots fill it in. -->
+              <div class="trap" aria-hidden="true">
+                <label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+              </div>
+              <div class="wide captcha" data-captcha></div>
+              <div class="wide send">
+                <button class="button" type="submit" data-send disabled>Mektubu gönder</button>
+                <p role="status" aria-live="polite" data-letter-status></p>
+              </div>
+            </form>
+          </article>
           <div data-letters></div>
         </section>
       </div>

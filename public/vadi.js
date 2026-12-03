@@ -131,18 +131,13 @@
     }
   }
 
-  function render(letters) {
+  function render(letters, arrived) {
     const host = $('[data-letters]')
     const count = $('[data-letter-count]')
     host.replaceChildren()
     if (!letters.length) {
       count.textContent = 'Vadide henüz mektup yok.'
-      host.append(
-        el('div', { className: 'letter-card empty-letter' }, [
-          el('p', { textContent: 'İlk mektubu sen yaz. Mars büyüyünce burada ilk onu okuyacak.' }),
-          el('a', { className: 'button', href: '/#mektup', textContent: "Mars'a mektup yaz" }),
-        ]),
-      )
+      host.append(el('p', { className: 'empty', textContent: 'İlk mektubu sen yaz. Mars büyüyünce burada ilk onu okuyacak.' }))
       return
     }
     count.textContent = `Vadide ${letters.length} mektup var.`
@@ -151,29 +146,36 @@
     let group = null
     let years = null
     letters.forEach((letter, i) => {
-      const age = yearsOn(localDate(letter.sent))
+      const day = localDate(letter.sent)
+      const age = day < BIRTH ? -1 : yearsOn(day)
       if (age !== years) {
         years = age
         group = el('ol', { className: 'letters' })
-        const title = age < 1 ? 'Mars bebekken' : `Mars ${age} yaşındayken`
+        const title = age < 0 ? 'Mars doğmadan önce' : age < 1 ? 'Mars bebekken' : `Mars ${age} yaşındayken`
         host.append(el('section', { className: 'letter-group' }, [el('h3', { textContent: title }), group]))
       }
       group.append(el('li', {}, card(letter, i, now)))
     })
     foldLongLetters(host)
 
-    // Coming from "Duvarda gör" after sending: go to that letter and greet it.
-    const target = location.hash.startsWith('#m-') && document.getElementById(location.hash.slice(1))
+    // The letter just sent from the form above, or reached from "Yeşil Vadi'de gör"
+    // on the home page: go to it and greet it.
+    const id = arrived ?? (location.hash.startsWith('#m-') ? location.hash.slice(3) : null)
+    const target = id && document.getElementById(`m-${id}`)
     if (target) {
       target.classList.add('arrived')
       target.scrollIntoView({ block: 'center' })
     }
   }
 
-  fetch('/api/letters')
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-    .then((data) => render(data.letters ?? []))
-    .catch(() => {
-      $('[data-letter-count]').textContent = 'Mektuplar şu an yüklenemedi. Biraz sonra sayfayı yenile.'
-    })
+  const load = (arrived) =>
+    fetch('/api/letters', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => render(data.letters ?? [], arrived))
+      .catch(() => {
+        $('[data-letter-count]').textContent = 'Mektuplar şu an yüklenemedi. Biraz sonra sayfayı yenile.'
+      })
+
+  document.addEventListener('letter-sent', (e) => load(e.detail?.id))
+  load()
 })()

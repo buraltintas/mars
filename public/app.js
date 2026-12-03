@@ -1,15 +1,12 @@
 // Mars's page: his age and orbit, photos from Google Drive (through /api/album),
-// the timeline of memories, the calendar, the photo viewer and the letter form.
+// the timeline of memories, the calendar and the photo viewer. The letter form is
+// in letter.js.
 ;(() => {
   'use strict'
 
   const BIRTH = '2022-05-06'
   const TZ = 'Europe/Istanbul'
-  // Letters go to Burak through the API on his own site.
-  const LETTER_API = 'https://burak-altintas.com/api/contact'
-  const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
   const ORBIT_VERSION = '14'
-  const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
   const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
@@ -546,104 +543,6 @@
     })
   }
 
-  // ---------- Letter ----------
-
-  function setupLetter() {
-    const form = $('[data-letter]')
-    const send = $('[data-send]')
-    const status = $('[data-letter-status]')
-    const box = $('[data-captcha]')
-    let token = ''
-    let widget = null
-
-    const say = (text, tone, link) => {
-      status.replaceChildren(text, ...(link ? [' ', link] : []))
-      status.className = tone ?? ''
-    }
-
-    const loadTurnstile = () =>
-      window.turnstile
-        ? Promise.resolve()
-        : new Promise((resolve, reject) => {
-            const script = el('script', { src: TURNSTILE_SCRIPT, async: true })
-            script.onload = resolve
-            script.onerror = reject
-            document.head.append(script)
-          })
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
-        observer.disconnect()
-        loadTurnstile()
-          .then(() => {
-            widget = window.turnstile.render(box, {
-              sitekey: TURNSTILE_KEY,
-              theme: 'light',
-              size: 'flexible',
-              language: 'tr',
-              callback: (value) => {
-                token = value
-                send.disabled = false
-              },
-              'expired-callback': () => {
-                token = ''
-                send.disabled = true
-              },
-              'error-callback': () => {
-                token = ''
-                send.disabled = true
-              },
-            })
-          })
-          .catch(() => say('Robot doğrulaması yüklenemedi. Sayfayı yenileyip tekrar dene.', 'bad'))
-      },
-      { rootMargin: '300px' },
-    )
-    observer.observe(form)
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault()
-      if (!form.reportValidity()) return
-      const data = new FormData(form)
-      send.disabled = true
-      send.textContent = 'Gönderiliyor…'
-      say('')
-      try {
-        const res = await fetch(LETTER_API, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            name: data.get('name'),
-            email: data.get('email'),
-            message: data.get('message'),
-            website: data.get('website'),
-            token,
-            locale: 'tr',
-            source: 'mars',
-          }),
-        })
-        const out = await res.json().catch(() => ({}))
-        if (out.ok) {
-          form.reset()
-          // The letter is on the wall of Yeşil Vadi right away.
-          const wall = el('a', { href: out.letter ? `/yesil-vadi#m-${out.letter}` : '/yesil-vadi', textContent: "Yeşil Vadi'de gör" })
-          say("Mektubun yola çıktı. Teşekkürler!", 'ok', wall)
-        } else if (out.error === 'invalid') say('Adını ve mektubunu yaz. E-posta yazdıysan doğru olduğundan emin ol.', 'bad')
-        else if (out.error === 'captcha') say('Robot doğrulaması tamamlanmadı. Kutuyu yeniden işaretleyip tekrar gönder.', 'bad')
-        else if (out.error === 'rate_limited') say('Kısa sürede çok mektup geldi. Bir dakika sonra yeniden dene.', 'bad')
-        else say('Mektup gönderilemedi. Biraz sonra yeniden dene.', 'bad')
-      } catch {
-        say('Mektup gönderilemedi. İnternet bağlantını kontrol edip yeniden dene.', 'bad')
-      } finally {
-        send.textContent = 'Mektubu gönder'
-        token = ''
-        send.disabled = true
-        if (widget != null) window.turnstile.reset(widget)
-      }
-    })
-  }
-
   // ---------- Start ----------
 
   function renderAll(withOrbit) {
@@ -658,7 +557,6 @@
 
   setupCalendar()
   setupViewer()
-  setupLetter()
   timelineCar()
   renderAll(true)
 
@@ -668,6 +566,10 @@
       album = data
       albumLoaded = true
       renderAll(true)
+      // Coming from another page to a section (/#mektup): the photos above it have
+      // just changed the page's height, so go there again.
+      const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      if (target) target.scrollIntoView()
     })
     .catch(() => {
       $('[data-recent]').replaceChildren()

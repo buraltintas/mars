@@ -1408,15 +1408,36 @@ h3 {
     0 18px 34px -22px rgb(20 33 61 / 0.45);
 }
 
-.empty-letter {
-  display: grid;
-  justify-items: start;
-  gap: 16px;
+/* The form at the top of the wall: a blank airmail sheet waiting for a stamp. */
+.write-card {
+  margin-bottom: 48px;
+  rotate: -0.3deg;
 }
 
-.empty-letter p {
-  margin: 0;
-  max-width: 36ch;
+.write-card h2 {
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  margin: 4px 0 8px;
+}
+
+.write-note {
+  color: var(--muted);
+  font-size: 16px;
+  margin: 0 0 22px;
+  max-width: 44ch;
+}
+
+.write-card .letter-form {
+  max-width: none;
+}
+
+.blank-stamp {
+  color: #b8c4d8;
+  filter: none;
+}
+
+.blank-stamp text {
+  font: 700 19px var(--hand);
+  fill: #8a97ad;
 }
 
 @media (max-width: 560px) {
