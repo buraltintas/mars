@@ -35,17 +35,17 @@ const softDisc = (color, alpha) =>
     g.fillRect(0, 0, s, s)
   })
 
-function lapLabel(n, upcoming) {
+// A lap number. This year's lap is red like the line Mars is driving on.
+function lapLabel(n, current) {
   const texture = canvasTexture(128, (g, s) => {
     g.beginPath()
     g.arc(s / 2, s / 2, s / 2 - 8, 0, Math.PI * 2)
-    g.fillStyle = '#ffffff'
+    g.fillStyle = current ? '#d62839' : '#ffffff'
     g.fill()
     g.lineWidth = 8
-    g.strokeStyle = upcoming ? '#f4b400' : '#2353b8'
-    if (upcoming) g.setLineDash([14, 10])
+    g.strokeStyle = current ? '#ffffff' : '#2353b8'
     g.stroke()
-    g.fillStyle = '#14213d'
+    g.fillStyle = current ? '#ffffff' : '#14213d'
     g.font = '800 64px "Baloo 2", ui-rounded, sans-serif'
     g.textAlign = 'center'
     g.textBaseline = 'middle'

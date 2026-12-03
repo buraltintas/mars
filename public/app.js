@@ -8,7 +8,7 @@
   // Letters go to Burak through the API on his own site.
   const LETTER_API = 'https://burak-altintas.com/api/contact'
   const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
-  const ORBIT_VERSION = '7'
+  const ORBIT_VERSION = '8'
   const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -134,8 +134,8 @@
       const y = c
       const upcoming = k === total
       labels.push(
-        `<circle cx="${x}" cy="${y}" r="11" fill="var(--paper)" stroke="${upcoming ? 'var(--sun)' : 'var(--track)'}" stroke-width="2" ${upcoming ? 'stroke-dasharray="3 3"' : ''}/>` +
-          `<text class="ring-label" x="${x}" y="${y + 4.5}" text-anchor="middle">${k}</text>`,
+        `<circle cx="${x}" cy="${y}" r="11" fill="${upcoming ? 'var(--accent)' : 'var(--paper)'}" stroke="${upcoming ? 'var(--paper)' : 'var(--track)'}" stroke-width="2"/>` +
+          `<text class="ring-label" x="${x}" y="${y + 4.5}" text-anchor="middle"${upcoming ? ' style="fill:#fff"' : ''}>${k}</text>`,
       )
     }
 
