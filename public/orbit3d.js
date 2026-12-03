@@ -52,7 +52,7 @@ function lapLabel(n, upcoming) {
     g.fillText(String(n), s / 2, s / 2 + 5)
   })
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }))
-  sprite.scale.setScalar(0.46)
+  sprite.scale.setScalar(0.38)
   return sprite
 }
 
@@ -179,13 +179,59 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   warm.position.set(0, 0.6, 0)
   scene.add(warm)
 
-  // The sun, with a soft glow behind it.
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.5, 48, 32), new THREE.MeshBasicMaterial({ color: C.sun }))
+  // The sun: a warm ball, brighter in the middle, with a ring of turning rays.
+  const sun = new THREE.Mesh(
+    new THREE.SphereGeometry(0.5, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms: { core: { value: new THREE.Color(0xffd84d) }, rim: { value: new THREE.Color(0xf08c00) } },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vView = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 core;
+        uniform vec3 rim;
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          float edge = pow(1.0 - max(dot(vNormal, vView), 0.0), 1.6);
+          gl_FragColor = vec4(mix(core, rim, edge), 1.0);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  )
   sun.position.y = 0.3
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDisc('244,180,0', 0.55), depthWrite: false }))
-  glow.scale.setScalar(2.3)
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDisc('255,196,40', 0.5), depthWrite: false }))
+  glow.scale.setScalar(2.6)
   glow.position.copy(sun.position)
   world.add(glow, sun)
+
+  // The rays always face the camera and turn slowly, long and short in turn.
+  const rays = new THREE.Group()
+  const spin = new THREE.Group()
+  rays.add(spin)
+  scene.add(rays)
+  const ray = (length, color) => {
+    const w = 0.085
+    const shape = new THREE.Shape()
+    shape.moveTo(-w, 0.6)
+    shape.lineTo(-0.018, length - 0.02)
+    shape.quadraticCurveTo(0, length + 0.012, 0.018, length - 0.02)
+    shape.lineTo(w, 0.6)
+    shape.closePath()
+    return new THREE.Mesh(new THREE.ShapeGeometry(shape, 6), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }))
+  }
+  for (let i = 0; i < 12; i++) {
+    const r = i % 2 ? ray(0.8, 0xffc21a) : ray(0.92, 0xf5a300)
+    r.rotation.z = (i / 12) * Math.PI * 2
+    spin.add(r)
+  }
+  const sunWorld = new THREE.Vector3()
 
   // One lap for every year.
   const total = years + 1
@@ -218,7 +264,7 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   world.add(arc)
   const showArc = (f) => arcGeometry.setDrawRange(0, Math.floor(Math.max(0, Math.min(1, f)) * SEGMENTS) * RADIAL * 6)
 
-  // The start line, where every birthday falls, with lap numbers beside it.
+  // The start line, where every birthday falls.
   const rows = 2 * Math.round((outer - inner + 0.5) / 0.12)
   const checks = canvasTexture(64, (g, s) => {
     for (let y = 0; y < 8; y++) for (let x = 0; x < 2; x++) {
@@ -233,11 +279,13 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
   line.rotation.x = -Math.PI / 2
   line.position.set(0, 0.006, -(inner + outer) / 2)
   world.add(line)
+  // Lap numbers in one row on the right, where the laps are furthest apart on screen.
+  let upcoming = null
   for (let k = 1; k <= total; k++) {
     const sprite = lapLabel(k, k === total)
-    // Odd laps on the left of the start line, even laps on the right, so they don't touch.
-    sprite.position.set(k % 2 ? -0.3 : 0.3, 0.12, -radius(k))
+    sprite.position.set(radius(k), 0.12, 0)
     world.add(sprite)
+    if (k === total) upcoming = sprite
   }
 
   const { car, body, wheels } = makeCar()
@@ -326,6 +374,9 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
       if (t >= 1) lap = null
     }
     place(angle)
+    // This year's number steps aside while the car drives past it.
+    const away = Math.abs(((angle - Math.PI / 2) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI)
+    upcoming.material.opacity = Math.min(1, Math.max(0, (away - 0.12) / 0.2))
 
     for (const w of wheels) w.rotation.z -= speed * 0.5
     body.position.y = speed > 0.05 ? 0.006 * Math.sin(time * 40) : 0.004 * Math.sin(time * 7)
@@ -349,12 +400,17 @@ export async function mountOrbit(host, { years, progress, reduceMotion, label })
     if (!reduceMotion) {
       const pulse = 1 + 0.03 * Math.sin(time * 2)
       sun.scale.setScalar(pulse)
-      glow.scale.setScalar(2.3 * (1 + 0.06 * Math.sin(time * 1.3)))
+      glow.scale.setScalar(2.6 * (1 + 0.06 * Math.sin(time * 1.3)))
+      spin.rotation.z = -time * 0.18
+      spin.scale.setScalar(1 + 0.04 * Math.sin(time * 2.6))
       tilt.x += (tilt.tx - tilt.x) * 0.05
       tilt.y += (tilt.ty - tilt.y) * 0.05
       world.rotation.x = tilt.x
       world.rotation.y = tilt.y
     }
+    world.updateMatrixWorld()
+    rays.position.copy(sun.getWorldPosition(sunWorld))
+    rays.quaternion.copy(camera.quaternion)
 
     renderer.render(scene, camera)
   }

@@ -16,6 +16,6 @@
   },
   // The Drive folder must be shared as "Anyone with the link can view".
   // DRIVE_API_KEY is a secret: `npx wrangler secret put DRIVE_API_KEY`.
-  "vars": { "DRIVE_FOLDER_ID": "" },
+  "vars": { "DRIVE_FOLDER_ID": "1ZyXODFT6533Sh6oCKeMPWFq9PfPR1P70" },
   "observability": { "enabled": true }
 }

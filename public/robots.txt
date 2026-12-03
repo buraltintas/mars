@@ -1,2 +1,13 @@
+# Link previews (WhatsApp, iMessage, Telegram and the like) may read the page and its
+# share image; search engines stay out.
+User-agent: facebookexternalhit
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: LinkedInBot
+Allow: /
+
 User-agent: *
 Disallow: /

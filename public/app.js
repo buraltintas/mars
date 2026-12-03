@@ -8,7 +8,7 @@
   // Letters go to Burak through the API on his own site.
   const LETTER_API = 'https://burak-altintas.com/api/contact'
   const TURNSTILE_KEY = location.hostname === 'mars.burak-altintas.com' ? '0x4AAAAAAGdv0D5QwMCRtfRr' : '1x00000000000000000000AA'
-  const ORBIT_VERSION = '5'
+  const ORBIT_VERSION = '7'
   const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -127,12 +127,11 @@
     for (let k = 1; k <= years; k++) {
       laps.push(`<circle cx="${c}" cy="${c}" r="${radius(k)}" fill="none" stroke="var(--track)" stroke-opacity="${0.3 + (0.5 * k) / total}" stroke-width="3"/>`)
     }
-    // Lap numbers sit just before the start line, on their own lap.
+    // Lap numbers in one row on the right, each on its own lap.
     const labels = []
     for (let k = 1; k <= total; k++) {
-      const r = radius(k)
-      const x = c - 24
-      const y = c - Math.sqrt(r * r - 24 * 24)
+      const x = c + radius(k)
+      const y = c
       const upcoming = k === total
       labels.push(
         `<circle cx="${x}" cy="${y}" r="11" fill="var(--paper)" stroke="${upcoming ? 'var(--sun)' : 'var(--track)'}" stroke-width="2" ${upcoming ? 'stroke-dasharray="3 3"' : ''}/>` +
@@ -140,13 +139,22 @@
       )
     }
 
+    // Twelve rays round the sun, long and short in turn.
+    const rays = []
+    for (let i = 0; i < 12; i++) {
+      const tip = c - (i % 2 ? 52 : 59)
+      rays.push(`<path d="M${c - 6.5} ${c - 40} L${c - 1.4} ${tip + 1.5} Q${c} ${tip - 1} ${c + 1.4} ${tip + 1.5} L${c + 6.5} ${c - 40} Z" fill="${i % 2 ? '#ffc21a' : '#f5a300'}" transform="rotate(${i * 30} ${c} ${c})"/>`)
+    }
+
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[total]} turunda.">
       <defs>
+        <radialGradient id="sun-ball" cx="0.42" cy="0.4" r="0.65"><stop offset="0" stop-color="#ffd84d"/><stop offset="0.7" stop-color="#f7b500"/><stop offset="1" stop-color="#f08c00"/></radialGradient>
         <radialGradient id="sun-glow"><stop offset="0" stop-color="#ffd54a"/><stop offset="0.6" stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
         <pattern id="checks" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#fff"/><rect width="5" height="5" fill="var(--ink)"/><rect x="5" y="5" width="5" height="5" fill="var(--ink)"/></pattern>
       </defs>
       <circle cx="${c}" cy="${c}" r="60" fill="url(#sun-glow)" opacity="0.45"/>
-      <circle cx="${c}" cy="${c}" r="34" fill="var(--sun)"/>
+      ${rays.join('')}
+      <circle cx="${c}" cy="${c}" r="34" fill="url(#sun-ball)"/>
       ${laps.join('')}
       <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--mist)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
       <rect x="${c - 5}" y="${c - outer - 12}" width="10" height="${outer - inner + 24}" fill="url(#checks)" rx="2"/>
