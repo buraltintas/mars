@@ -173,6 +173,12 @@ h3 {
   .top nav {
     margin-inline: -8px;
     padding-bottom: 6px;
+    justify-content: space-between;
+  }
+  /* All five links fit on a phone; very narrow screens can still scroll them. */
+  .top nav a {
+    padding: 8px 6px;
+    font-size: 15px;
   }
 }
 
