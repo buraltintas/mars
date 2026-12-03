@@ -125,6 +125,8 @@ async function readDrive(root: string, apiKey: string): Promise<Album> {
     const named = folder.name.match(/^(\d{4}-\d{2})(-\d{2})?\s+(.+)$/)
     const day = named?.[2] ? named[1] + named[2] : undefined
     const media = inside[i].filter(isMedia)
+    // A folder made ahead of time, still empty, stays off the timeline until it has photos.
+    if (!media.length) return
     const eventPhotos = media.map((f) => toPhoto(f, folder.id, day ?? (named ? `${named[1]}-01` : undefined)))
     photos.push(...eventPhotos)
     // A month-only name takes the day of its first photo from that month.
