@@ -84,7 +84,30 @@
       : `Güneşin çevresindeki ${ORDINALS[age.years + 1]} turunda. ${age.years + 1} yaşına girmesine ${daysLeft} gün var.`
     $('.born').textContent = `6 Mayıs 2022'de dünyaya geldi. Bugün ${age.years} yıl, ${age.months} ay, ${age.days} günlük.`
 
-    if (withOrbit) drawOrbit(age.years, progress)
+    if (withOrbit) showOrbit(age.years, progress)
+  }
+
+  // The 3D orbit when the browser can draw it, the flat one otherwise.
+  let orbitShown = false
+  function showOrbit(years, progress) {
+    if (orbitShown) return
+    orbitShown = true
+    const host = $('[data-orbit]')
+    let webgl = false
+    try {
+      const probe = document.createElement('canvas')
+      webgl = !!(probe.getContext('webgl2') || probe.getContext('webgl'))
+    } catch {}
+    if (!webgl) return drawOrbit(years, progress)
+    import('/orbit3d.js')
+      .then((m) => m.mountOrbit(host, { years, progress, reduceMotion, label: `Güneşin çevresinde ${years} tamamlanmış tur; Mars ${ORDINALS[years + 1]} turunda.` }))
+      .then((orbit) => {
+        const button = $('[data-lap]')
+        if (reduceMotion) return
+        button.hidden = false
+        button.addEventListener('click', () => orbit.lap())
+      })
+      .catch(() => drawOrbit(years, progress))
   }
 
   // The orbit as a race track: one lap around the sun for every year, with a little
@@ -257,7 +280,7 @@
   function renderTimeline() {
     const age = ageOn(today)
     const items = [{ date: BIRTH, title: 'Mars dünyaya geldi', kind: 'birth' }]
-    for (let k = 1; k <= age.years; k++) items.push({ date: birthdayOf(2022 + k), title: `${k} yaşına girdi`, kind: 'birthday' })
+    for (let k = 1; k <= age.years; k++) items.push({ date: birthdayOf(2022 + k), title: `${k} yaşına girdi`, kind: 'birthday', turned: k })
 
     for (const event of album.events) {
       // A party held a few days before or after the birthday takes the birthday's place.
@@ -271,6 +294,7 @@
       else items.push({ date: event.date, title: event.title, kind: 'event', event })
     }
     items.sort((a, b) => a.date.localeCompare(b.date))
+    requestAnimationFrame(() => timelineCar.queue?.())
 
     const list = $('[data-timeline]')
     list.replaceChildren(
@@ -289,12 +313,40 @@
         return el('li', { className: `moment ${item.kind}` }, [
           el('div', { className: 'moment-date' }, [
             formatDate(item.date),
-            el('span', { textContent: item.kind === 'birth' ? 'İlk günü' : ageLabel(item.date) }),
+            // A party a few days early still counts as that birthday.
+            el('span', { textContent: item.kind === 'birth' ? 'İlk günü' : item.turned ? `${item.turned}. yaş günü` : ageLabel(item.date) }),
           ]),
           body,
         ])
       }),
     )
+  }
+
+  // A little car drives down the timeline as the page scrolls, from his first day to today.
+  function timelineCar() {
+    const list = $('[data-timeline]')
+    if (reduceMotion) return
+    const car = el('span', { className: 'timeline-car', ariaHidden: 'true' })
+    car.innerHTML =
+      '<svg viewBox="-16 -32 32 64"><g transform="rotate(90)"><rect x="-23" y="-16" width="10" height="5" rx="2" fill="#14213d"/><rect x="-23" y="11" width="10" height="5" rx="2" fill="#14213d"/><rect x="11" y="-15" width="10" height="5" rx="2" fill="#14213d"/><rect x="11" y="10" width="10" height="5" rx="2" fill="#14213d"/><path d="M-27 -12 Q-31 -12 -31 -7 V7 Q-31 12 -27 12 L-14 14 Q-6 14.5 2 12.5 L18 11.5 Q27 11 30 5 Q32 0 30 -5 Q27 -11 18 -11.5 L2 -12.5 Q-6 -14.5 -14 -14 Z" fill="#d62839" stroke="#7a1420" stroke-width="1.5"/><path d="M3 -9 L12 -7.5 Q14 0 12 7.5 L3 9 Q5 0 3 -9 Z" fill="#7fd8e6"/><path d="M-21 -8 L-13 -9 Q-11.5 0 -13 9 L-21 8 Q-22.5 0 -21 -8 Z" fill="#7fd8e6"/><path d="M15 -4.5 L22 -1.5 L19 -0.5 L24.5 4 L16 1 L18.8 0 Z" fill="#f4b400"/></g></svg>'
+    let queued = false
+    const move = () => {
+      queued = false
+      if (!car.isConnected) list.append(car)
+      const box = list.getBoundingClientRect()
+      const travel = Math.max(0, box.height - 56)
+      const p = Math.min(1, Math.max(0, (window.innerHeight * 0.55 - box.top) / box.height))
+      car.style.transform = `translateY(${(p * travel).toFixed(1)}px)`
+    }
+    const queue = () => {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(move)
+    }
+    window.addEventListener('scroll', queue, { passive: true })
+    window.addEventListener('resize', queue)
+    timelineCar.queue = queue
+    queue()
   }
 
   // ---------- Calendar ----------
@@ -577,6 +629,7 @@
   setupCalendar()
   setupViewer()
   setupLetter()
+  timelineCar()
   renderAll(false)
 
   fetch('/api/album')
